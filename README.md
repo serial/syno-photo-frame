@@ -1,4 +1,4 @@
-# Syno Photo Frame – Synology-Photos-Alben als Diashow im Browser
+# Syno Photo Frame – Synology Photos als Diashow im Browser
 
 Liest freigegebene Alben aus **Synology Photos** über ihren Freigabelink ein und spielt Fotos und Videos im Browser als Vollbild-Diashow ab, nach eigenen Einstellungen. Ein kleiner Node.js-Dienst im lokalen Netz erledigt das, ohne Cloud, ohne Kopie der Fotos und ohne Datenbank.
 
