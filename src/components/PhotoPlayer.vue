@@ -1,0 +1,244 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import type { ConcreteEffect, MediaItem, PlayerSettings } from '../../shared/types';
+import { PlaybackQueue } from '../../shared/queue';
+import { pickEffect, runTransition } from '../composables/usePlayback';
+import { useQueueStorage } from '../composables/usePlaylist';
+import MediaLayer from './MediaLayer.vue';
+import PlayerOverlay from './PlayerOverlay.vue';
+
+const props = defineProps<{
+  settings: PlayerSettings;
+  items: MediaItem[];
+  albums?: Record<string, string>;
+  /** localStorage key for resuming; without it nothing is saved. */
+  storageKey?: string;
+  /** Preview: short display time, videos as still images. */
+  preview?: boolean;
+  imageDurationSeconds?: number;
+}>();
+
+const emit = defineEmits<{ change: [item: MediaItem | null] }>();
+
+const RETRY_EMPTY_MS = 15_000;
+const RETRY_ALL_FAILED_MS = 30_000;
+
+const layerA = ref<InstanceType<typeof MediaLayer>>();
+const layerB = ref<InstanceType<typeof MediaLayer>>();
+const front = ref<0 | 1>(0);
+const current = shallowRef<MediaItem | null>(null);
+const empty = ref(false);
+
+const storage = useQueueStorage(props.storageKey);
+let queue: PlaybackQueue | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let busy = false;
+let alive = true;
+let lastEffect: ConcreteEffect | undefined;
+let generation = 0;
+
+const playable = computed(() =>
+  props.items.filter((i) => i.type === 'image' || (props.settings.video.enabled && i.type === 'video')),
+);
+
+function queueOptions() {
+  const p = props.settings.playback;
+  return { order: p.order, repeat: p.repeat, avoidDuplicates: p.avoidDuplicates };
+}
+
+function layer(idx: 0 | 1) {
+  return idx === 0 ? layerA.value : layerB.value;
+}
+
+function clearTimer() {
+  if (timer) clearTimeout(timer);
+  timer = null;
+}
+
+function schedule(ms: number) {
+  clearTimer();
+  timer = setTimeout(() => void advance(), ms);
+}
+
+function imageDurationMs(): number {
+  return (props.imageDurationSeconds ?? props.settings.playback.imageDurationSeconds) * 1000;
+}
+
+/** Show a video as a still image? (preview, or unplayable with skipUnsupported off) */
+function asPoster(item: MediaItem, failedAsVideo: boolean): boolean {
+  if (item.type !== 'video') return false;
+  if (props.preview) return true;
+  return failedAsVideo && !props.settings.video.skipUnsupported && Boolean(item.thumbnailUrl);
+}
+
+async function advance(): Promise<void> {
+  if (busy || !alive) return;
+  busy = true;
+  clearTimer();
+  const gen = ++generation;
+  try {
+    if (!queue) return;
+    let failures = 0;
+    const maxFailures = Math.max(1, Math.min(queue.size, 10));
+    while (alive && gen === generation) {
+      const next = queue.next();
+      if (!next) {
+        // End of list (no repeat) or empty: check again later
+        empty.value = !current.value;
+        schedule(RETRY_EMPTY_MS);
+        return;
+      }
+      const backIdx: 0 | 1 = front.value === 0 ? 1 : 0;
+      const back = layer(backIdx);
+      if (!back) return;
+
+      let poster = asPoster(next, false);
+      let ok = await back.load(next, { asPoster: poster });
+      if (!ok && next.type === 'video' && asPoster(next, true)) {
+        poster = true;
+        ok = await back.load(next, { asPoster: true });
+      }
+      if (ok && !poster && next.type === 'video') {
+        ok = await back.start();
+        if (!ok && asPoster(next, true)) {
+          poster = true;
+          ok = await back.load(next, { asPoster: true });
+        }
+      }
+      if (!alive || gen !== generation) return;
+      if (!ok) {
+        failures++;
+        if (failures >= maxFailures) {
+          schedule(RETRY_ALL_FAILED_MS);
+          return;
+        }
+        continue; // skip faulty medium
+      }
+
+      const frontLayer = current.value ? layer(front.value) : undefined;
+      if (next.type === 'image' || poster) back.start();
+      const effect = pickEffect(props.settings.transition, lastEffect);
+      lastEffect = effect;
+      await runTransition(effect, back.root!, frontLayer?.root ?? null, props.settings.transition.durationMs);
+      frontLayer?.stop();
+      front.value = backIdx;
+      current.value = next;
+      empty.value = false;
+      emit('change', next);
+      if (props.settings.playback.resumePlayback) storage.save(queue.snapshot());
+
+      if (next.type === 'video' && !poster) {
+        const max = props.settings.video.maxDurationSeconds;
+        // ended/failed from the layer advance; this is the safety net
+        const cap = max ? max * 1000 : (next.durationSeconds ? next.durationSeconds * 1000 + 15_000 : 30 * 60_000);
+        schedule(cap);
+      } else {
+        schedule(imageDurationMs());
+      }
+      return;
+    }
+  } catch (err) {
+    console.error('[PhotoPlayer]', err);
+    schedule(5000);
+  } finally {
+    busy = false;
+  }
+}
+
+function onLayerEnded(idx: 0 | 1) {
+  if (idx === front.value && current.value?.type === 'video') void advance();
+}
+
+function onLayerFailed(idx: 0 | 1) {
+  // Only relevant for the visible layer (stalled video)
+  if (idx === front.value) void advance();
+}
+
+function init() {
+  const snapshot = props.settings.playback.resumePlayback ? storage.load() : null;
+  queue = new PlaybackQueue(playable.value, queueOptions(), Math.random, snapshot);
+  empty.value = queue.size === 0;
+  void advance();
+}
+
+watch(playable, (items) => {
+  if (!queue) return;
+  queue.update(items);
+  // Currently displayed medium was removed → continue right away
+  if (current.value && !items.some((i) => i.id === current.value!.id)) {
+    void advance();
+  } else if (!current.value && items.length) {
+    void advance();
+  }
+});
+
+watch(
+  () => [props.settings.playback.order, props.settings.playback.repeat, props.settings.playback.avoidDuplicates],
+  () => queue?.setOptions(queueOptions()),
+);
+
+watch(
+  () => props.settings.playback.resumePlayback,
+  (on) => {
+    if (!on) storage.clear();
+  },
+);
+
+// In the preview: show changed display times right away
+watch(
+  () => props.imageDurationSeconds,
+  () => {
+    if (current.value?.type === 'image') schedule(imageDurationMs());
+  },
+);
+
+watch(
+  () => props.settings.video.muted,
+  (m) => layer(front.value)?.setMuted(m),
+);
+
+onMounted(init);
+onBeforeUnmount(() => {
+  alive = false;
+  clearTimer();
+});
+
+/** Show the next medium right away (preview: "Next"). */
+function skip() {
+  void advance();
+}
+defineExpose({ skip });
+</script>
+
+<template>
+  <div class="stage" :style="{ backgroundColor: settings.display.backgroundColor }">
+    <MediaLayer
+      ref="layerA"
+      :fit="settings.display.fit"
+      :ken-burns="settings.transition.kenBurnsEnabled"
+      :ken-burns-seconds="settings.transition.kenBurnsDurationSeconds"
+      :muted="settings.video.muted || !!preview"
+      @ended="onLayerEnded(0)"
+      @failed="onLayerFailed(0)"
+    />
+    <MediaLayer
+      ref="layerB"
+      :fit="settings.display.fit"
+      :ken-burns="settings.transition.kenBurnsEnabled"
+      :ken-burns-seconds="settings.transition.kenBurnsDurationSeconds"
+      :muted="settings.video.muted || !!preview"
+      @ended="onLayerEnded(1)"
+      @failed="onLayerFailed(1)"
+    />
+    <PlayerOverlay :overlay="settings.overlay" :item="current" :albums="albums ?? {}" :compact="!!preview" />
+    <slot v-if="empty" name="empty" />
+  </div>
+</template>
+
+<style scoped>
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+</style>

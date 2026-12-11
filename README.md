@@ -1,0 +1,282 @@
+# Syno Photo Frame – Synology-Photos-Alben als Diashow im Browser
+
+Liest freigegebene Alben aus **Synology Photos** über ihren Freigabelink ein und spielt Fotos und Videos im Browser als Vollbild-Diashow ab, nach eigenen Einstellungen. Ein kleiner Node.js-Dienst im lokalen Netz erledigt das, ohne Cloud, ohne Kopie der Fotos und ohne Datenbank.
+
+## Funktionen
+
+- **Alben über den Freigabelink:** Link aus Synology Photos einfügen, fertig. Neue Fotos im Album erscheinen automatisch, entfernte verschwinden.
+- **Mehrere Alben gleichzeitig:** Alle Fotos laufen in einer gemeinsamen Diashow, doppelte Fotos erscheinen nur einmal, einzelne Alben lassen sich pausieren.
+- **Diashow nach Wunsch:** Anzeigedauer 5–600 s, Reihenfolge zufällig, wie im Album oder nach Datum, Übergänge (Überblenden, über Schwarz, Schieben, Zoom, zufällig, ohne) mit eigener Dauer, optional Ken-Burns-Effekt.
+- **Saubere Darstellung:** Hochkantfotos mit unscharfem Hintergrund, Fotos und Videos gemischt, Vorladen ohne schwarze Zwischenbilder, optional Uhrzeit, Datum und Albumname.
+- **Administration im Browser:** Mit Passwortschutz und Live-Vorschau. Einstellungen greifen ohne Neustart.
+- **Nur im lokalen Netz:** Das NAS wird ausschließlich über seine lokale IP angesprochen. Kein Cloud-Dienst, kein CDN, keine Datenbank, kein Docker.
+
+## Was die Installation bereitstellt
+
+Ein einziger Dienst auf Port 3080 liefert im Hintergrund die API und im Browser die Anwendung mit Bilderrahmen und Administration.
+
+| Teil | Adresse | Aufgabe |
+|---|---|---|
+| **Server mit API** (im Hintergrund) | `http://<server>:3080/api/…` | Spricht mit Synology Photos über die Freigabelinks, hält die Fotoliste aktuell, liefert Bilder und Videos an den Browser aus, speichert die Einstellungen |
+| **Bilderrahmen** (Browser) | `http://<server>:3080/player` | Die Vollbild-Diashow. Läuft in jedem aktuellen Browser, z. B. auf Tablet, Fernseher oder altem Laptop |
+| **Administration** (Browser) | `http://<server>:3080/admin` | Alben, Wiedergabe, Übergänge und Einblendungen einstellen, mit Live-Vorschau |
+
+`<server>` steht für die IP-Adresse oder den Namen des Rechners, auf dem der Dienst läuft. Auf dem Anzeigegerät muss nichts installiert werden, es öffnet nur `/player`. Für Überwachung gibt es zusätzlich `/api/health`.
+
+### Typischer Einsatz: Bildschirmschoner für ein Wand-Tablet
+
+Ein typischer Einsatz ist ein Android-Tablet an der Wand, auf dem **Fully Kiosk Browser** ein Smart-Home-Bedienfeld anzeigt. Fully hat eine Screensaver-Funktion: Wird das Tablet eine Weile nicht benutzt, ruft Fully eine frei wählbare URL auf, hier `http://<server>:3080/player`. Ohne Bedienung zeigt das Tablet dann die Fotos aus Synology Photos, bei Berührung oder Bewegung ist sofort wieder das Bedienfeld da. Die Einrichtung steht unter [Fully Kiosk](#fully-kiosk).
+
+Spezifikation: [`spec.md`](spec.md) · Ergebnisse der API-Prüfung: [`docs/phase1-synology-api.md`](docs/phase1-synology-api.md)
+
+---
+
+## Installation auf einem Linux-Server (z. B. Ubuntu 22.04)
+
+Voraussetzungen: Node.js 22, npm, Git, systemd. Ein kleiner Server, eine VM oder ein Raspberry Pi im selben Netz wie das NAS reicht.
+
+```bash
+sudo git clone https://github.com/serial/syno-photo-frame.git /opt/funkyhome-photoframe
+cd /opt/funkyhome-photoframe
+sudo ./deploy/install.sh
+```
+
+**Zugriff auf GitHub.** Ist das Repository öffentlich, klappt `git clone` ohne Anmeldung, und dieser Schritt entfällt. Ist es privat, nimmt GitHub beim Klonen kein Kontopasswort an. Am einfachsten geht es dann mit der GitHub CLI. Die Anmeldung erfolgt einmalig als root, weil Installation und Updates mit `sudo` laufen:
+
+```bash
+sudo apt install gh              # bei älteren Ubuntu-Versionen: Paketquelle laut cli.github.com einrichten
+sudo gh auth login               # GitHub.com → HTTPS → Yes → "Login with a web browser"
+sudo gh auth setup-git           # git nutzt ab jetzt die gh-Anmeldung
+```
+
+`gh auth login` zeigt einen einmaligen Code wie `ABCD-1234` und versucht danach, einen Browser zu öffnen. Auf einem Server ohne Oberfläche scheitert das mit Meldungen wie `xdg-open: no method available`. Das ist harmlos, die Konsole wartet weiter:
+
+1. Auf einem beliebigen Gerät mit Browser **https://github.com/login/device** öffnen, z. B. am PC oder Handy, und bei GitHub anmelden.
+2. Den Code aus der Konsole eingeben und mit „Authorize“ bestätigen.
+3. In der Konsole erscheint „Logged in as …“. Der Code gilt etwa 15 Minuten, danach `sudo gh auth login` einfach wiederholen.
+
+Danach funktionieren `sudo git clone` und `sudo ./deploy/update.sh` ohne weitere Abfrage.
+
+Die gh-Anmeldung gibt dem Server Zugriff auf alle Repositories des Kontos. Schlanker ist ein Deploy Key, der nur dieses Repository lesen darf. Dazu `sudo ssh-keygen -t ed25519 -f /root/.ssh/id_ed25519 -N ""` ausführen und den Inhalt von `/root/.ssh/id_ed25519.pub` auf GitHub unter Repository → Settings → Deploy keys eintragen, ohne Schreibzugriff. Danach `git@github.com:serial/syno-photo-frame.git` klonen.
+
+Das Skript erledigt:
+
+1. Prüft die Node-Version und ob Port 3080 frei ist
+2. Legt den unprivilegierten Benutzer `photoframe` an
+3. Führt `npm ci`, `npm run build` und `npm prune --omit=dev` aus
+4. Legt `/etc/funkyhome-photoframe.env` mit einem zufälligen Admin-Passwort an (`sudo cat /etc/funkyhome-photoframe.env`)
+5. Installiert, aktiviert und startet den systemd-Dienst
+
+Danach `/admin` öffnen, den Freigabelink eintragen, „Verbindung testen“ klicken und speichern.
+
+### Admin-Passwort ändern
+
+Das Admin-Passwort steht in **`/etc/funkyhome-photoframe.env`** in der Zeile `ADMIN_PASSWORD=…`. Die Datei gehört root, außer root darf nur der Dienst sie lesen. Das Passwort lässt sich bewusst nicht über `/admin` ändern.
+
+```bash
+sudo grep ADMIN_PASSWORD /etc/funkyhome-photoframe.env    # aktuelles Passwort anzeigen
+sudo nano /etc/funkyhome-photoframe.env                   # Zeile ändern: ADMIN_PASSWORD=Wunsch-Kennwort
+sudo systemctl restart funkyhome-photoframe               # übernehmen
+```
+
+- **Kein Rebuild, kein Update nötig.** Der Dienst liest die Datei nur beim Start, deshalb reicht ein Neustart. Das dauert ein bis zwei Sekunden, der Bilderrahmen macht danach selbst weiter.
+- **Bestehende Anmeldungen werden ungültig.** Nach dem Neustart muss sich jeder Browser mit dem neuen Passwort neu anmelden.
+- **Sonderzeichen:** Ohne weiteres gehen Buchstaben, Ziffern und `- _ . , : @`. Passwörter mit anderen Zeichen wie Leerzeichen, `$`, `#`, `\` oder Anführungszeichen gehören in einfache Anführungszeichen: `ADMIN_PASSWORD='ein geheimes Kennwort'`. Ein einfaches Anführungszeichen im Passwort selbst geht dann nicht.
+- **Leere Zeile `ADMIN_PASSWORD=`:** Die Administration ist dann gesperrt, der Bilderrahmen läuft weiter.
+- `update.sh` lässt die Datei unverändert. `install.sh` legt die Datei nur an, wenn es sie noch nicht gibt, und überschreibt ein geändertes Passwort nie.
+
+## Alben in Synology Photos vorbereiten
+
+### Zwei Albumarten
+
+Alben lassen sich in Synology Photos selbst anlegen, in der App auf dem Handy genauso wie im Browser. Für den Bilderrahmen eignen sich beide Arten, sie unterscheiden sich darin, wie Fotos ins Album kommen:
+
+| | **Normales Album** | **Bedingtes Album mit Ordnerfilter** |
+|---|---|---|
+| Anlegen | Fotos in der Mediathek auswählen → „Zu Album hinzufügen“ | „Bedingtes Album erstellen“ → Bedingung **Ordner**, z. B. `PhotoLibrary/_Photo-Frame` |
+| Fotos kommen hinein | Von Hand über die Oberfläche, Foto für Foto oder als Auswahl | Automatisch: Alles, was im gewählten Ordner liegt, gehört zum Album |
+| Fotos ablegen | Fotos bleiben, wo sie sind. Das Album verweist nur auf sie, es entsteht keine Kopie | Fotos in den Ordner legen, z. B. per Upload in Synology Photos, File Station, Netzlaufwerk oder Handy-Backup |
+| Foto entfernen | „Aus Album entfernen“. Das Foto bleibt in der Mediathek | Foto aus dem Ordner löschen oder verschieben |
+| Geeignet für | Eine gezielte Auswahl aus der ganzen Mediathek | Einen Ordner, der ohne weitere Pflege einfach befüllt wird |
+
+**Für den Bilderrahmen verhalten sich beide gleich.** Er liest über den Freigabelink immer den aktuellen Inhalt des Albums, ohne Zugriff auf Ordner oder Dateien und ohne DSM-Benutzer. Änderungen erscheinen bei der nächsten Synchronisierung: automatisch alle 15 Minuten (einstellbar) oder sofort mit „Jetzt synchronisieren“ in `/admin`. Beim bedingten Album muss Synology Photos neue Dateien vorher indizieren. Bei Fotos dauert das meist Sekunden bis wenige Minuten, Videos brauchen wegen der Konvertierung länger. Entfernte Fotos verschwinden bei der nächsten Synchronisierung auch aus dem Bilderrahmen.
+
+Videos sollten von Synology Photos konvertiert sein (H.264), damit jeder Browser sie abspielen kann.
+
+### Freigabelink anlegen
+
+Album öffnen → **Teilen** → „Freigabelink aktivieren“ → Datenschutz „Öffentlich: Jeder mit dem Link kann ansehen“. Den Link kopieren und in `/admin` bei einem Album einfügen.
+
+**Das NAS wird nur über seine lokale IP angesprochen.** In `/admin` unter Alben die **NAS-Adresse im LAN** eintragen, z. B. `192.168.1.20`, optional mit Port. Synology erzeugt Freigabelinks oft mit dem externen Namen, z. B. `http://beispiel.synology.me:5500/mo/sharing/AbCdEf`. Diesen Link einfach einfügen: Beim Testen und Speichern ersetzt der PhotoFrame den Hostnamen automatisch durch die NAS-Adresse und speichert nur die IP-Variante. Hostnamen werden nie aufgelöst. So bleibt der Verkehr im LAN, auch wenn der Router den externen Namen intern nicht zurückleitet (kein NAT-Loopback) oder der Port nach außen gar nicht freigegeben ist.
+
+**Mehrere Alben.** In `/admin` unter Alben lassen sich mit „Weiteres Album hinzufügen“ bis zu 20 Freigabelinks ergänzen. Jedes Album hat einen eigenen Test, ein eigenes Freigabepasswort und einen Schalter „Wird gezeigt / Pausiert“. Liegt ein Foto in mehreren Alben, zeigt der Bilderrahmen es nur einmal; es zählt das oberste Album.
+
+---
+
+## Betrieb
+
+### Manuelle Installation
+
+```bash
+npm ci
+npm run build
+ADMIN_PASSWORD=… npm start
+```
+
+Der Produktivbetrieb braucht keinen Vite-Server. Express liefert das gebaute Frontend aus `dist/client` aus.
+
+### Dienst verwalten
+
+```bash
+sudo systemctl status funkyhome-photoframe
+sudo systemctl restart funkyhome-photoframe
+journalctl -u funkyhome-photoframe -f
+```
+
+### Update
+
+```bash
+cd /opt/funkyhome-photoframe
+sudo ./deploy/update.sh
+```
+
+Das Skript sichert vorher `data/` (Einstellungen und Secrets, ohne Cache) nach `data/backup-<datum>.tar.gz` und behält die letzten fünf Sicherungen. Danach folgen `git pull`, `npm ci`, Build und Neustart. Die Einstellungen bleiben erhalten, weil sie nicht im Repository liegen.
+
+---
+
+## Fully Kiosk
+
+- **Screensaver URL:** `http://<server>:3080/player`
+- Die übrigen Screensaver-Einstellungen (Timeout, Bildschirm aus, Bewegungserkennung) bleiben unverändert.
+- Ein spezieller User-Agent oder eingeschleustes JavaScript ist nicht nötig.
+- Der Player merkt sich per `localStorage`, wo er war, und macht beim nächsten Start dort weiter. Falls Fully den Speicher im Screensaver-WebView verwirft, beginnt er einfach neu. Kaputt geht dabei nichts.
+- Videos starten stumm automatisch. Mit Ton klappt Autoplay nur, wenn Fully es erlaubt (Einstellung „Autoplay Videos“). Sonst spielt der Player das Video stumm ab.
+
+---
+
+## Konfiguration
+
+| Was | Wo |
+|---|---|
+| Server, Admin-Passwort, Netze | Umgebungsvariablen, siehe [`.env.example`](.env.example) |
+| NAS-Adresse, Alben, Wiedergabe, Übergänge, Overlays | `/admin` → `data/settings.json` |
+| Freigabepasswörter, Session-Secret | `data/secrets.json` (chmod 600, nie über die API sichtbar) |
+| Fotoliste (Metadaten-Cache), optional Bild-Cache | `data/cache/` |
+
+Wichtige Umgebungsvariablen:
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `PORT` / `HOST` | `3080` / `0.0.0.0` | HTTP-Server |
+| `ADMIN_PASSWORD` | – | Pflicht für `/admin`. Ohne Passwort bleibt die Administration gesperrt. |
+| `DATA_DIR` | `./data` | Einstellungen, Secrets, Cache |
+| `ALLOWED_CLIENT_NETWORKS` | private Netze | Wer Player, Medien und API aufrufen darf (CIDR-Liste) |
+| `TRUST_PROXY` | – | Hinter einem Reverse-Proxy z. B. `loopback` |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
+
+---
+
+## Architektur
+
+```mermaid
+flowchart LR
+    subgraph TAB["Anzeigegerät, z. B. Tablet"]
+        fully["Fully Kiosk Browser"]
+        player["/player<br/>Vollbild-Diashow"]
+    end
+
+    admin["Browser am PC<br/>/admin"]
+
+    subgraph SRV["Server :3080"]
+        api["Node.js-Dienst<br/>API · Medien-Proxy · Sync"]
+        store[("data/<br/>Einstellungen · Cache")]
+    end
+
+    subgraph NAS["Synology NAS"]
+        photos[("Synology Photos<br/>freigegebene Alben")]
+    end
+
+    fully -->|Screensaver| player
+    player -->|Playlist, Medien| api
+    admin -->|Einstellungen| api
+    api --- store
+    api -->|Freigabe-API| photos
+```
+
+Alles läuft im lokalen Netz. Ablauf: Der Dienst liest über die Freigabelinks regelmäßig die Fotoliste aus Synology Photos, alle 15 Minuten und bei Fehlern mit Backoff. Bilder und Videos holt er erst, wenn der Bilderrahmen sie anfordert, und reicht sie durch. Das Anzeigegerät spricht nur mit dem Dienst, nie direkt mit dem NAS, und das NAS wird nur über seine lokale IP angesprochen. Ins Internet geht keine Verbindung. Das Admin-Passwort liest der Dienst beim Start aus `/etc/funkyhome-photoframe.env`.
+
+Im Code:
+
+```text
+Synology Photos ──(Freigabe-API)──▶ Node.js-Prozess (Express)
+                                     ├─ server/services/synology-client.ts  Session, Album, Liste, Vorschau, Stream
+                                     ├─ server/services/playlist-service.ts Sync, Backoff, letzte gültige Liste
+                                     ├─ server/routes/media.ts              Proxy (Range, ETag, kein offener Proxy)
+                                     ├─ server/services/settings-service.ts Validierung, atomares Speichern
+                                     ├─ server/services/cache-service.ts    Metadaten- und Bild-Cache (LRU)
+                                     └─ dist/client                         Vue: /player und /admin
+```
+
+- **Fotos** laufen über die Synology-Vorschaubilder (`xl`, 1280 px, JPEG). Damit funktionieren auch HEIC-Fotos vom iPhone, und der Server muss keine Bilder verarbeiten.
+- **Videos** kommen über `SYNO.Foto.Streaming`. Range-Requests werden durchgereicht und nichts wird im Speicher gepuffert. Es gibt keine Transkodierung. Was der Browser nicht abspielen kann, wird übersprungen oder auf Wunsch als Standbild gezeigt.
+- **Player:** Zwei übereinanderliegende Ebenen. Das nächste Medium ist dekodiert, bevor der Übergang mit der Web Animations API startet. Fehlerhafte Medien werden übersprungen, hängende Videos nach 20 s ohne Fortschritt abgebrochen.
+- **Ausfälle:** Ist das NAS nicht erreichbar, läuft der Bilderrahmen mit der letzten Liste weiter. Die Synchronisierung versucht es mit Backoff erneut (1, 2, 4 … Minuten), abgelaufene Sessions werden automatisch erneuert.
+
+### Sicherheit
+
+- Admin-Login mit HMAC-signiertem Cookie (HttpOnly, SameSite=Strict, 12 h). Nach 5 Fehlversuchen wird der Login eine Minute gesperrt.
+- Öffentliche Antworten (`/api/settings`, `/api/playlist`, `/api/sources`) enthalten keine Freigabelinks, Tokens oder Passwörter. Logs maskieren Passphrasen.
+- Der Medien-Proxy kennt nur IDs aus der synchronisierten Liste und öffnet keine beliebigen URLs.
+- SSRF-Schutz: Synology wird nur per privater IP angesprochen, Hostnamen werden durch die NAS-Adresse ersetzt und nie aufgelöst. Redirects werden nicht verfolgt.
+- Zugriff standardmäßig nur aus privaten Netzen. Security-Header (CSP, nosniff), systemd-Härtung.
+- HTTPS ist optional über einen Reverse-Proxy wie Apache oder nginx möglich (`TRUST_PROXY=loopback`). Dann ist das Admin-Cookie automatisch `Secure`.
+
+---
+
+## Entwicklung
+
+```bash
+cp .env.example .env      # ADMIN_PASSWORD und SYNOLOGY_SHARE_URL setzen
+npm install
+npm run dev               # Backend :3080 + Vite :5173 (mit API-Proxy)
+```
+
+| Befehl | Zweck |
+|---|---|
+| `npm run test:synology -- <link>` | Machbarkeitsprüfung gegen ein echtes Album (Phase 1) |
+| `npm test` | Unit- und Integrationstests (mit nachgebauter Synology-Freigabe) |
+| `npm run typecheck` | TypeScript für Server und Client |
+| `npm run build` | `dist/server` und `dist/client` |
+
+## Herkunft der Synology-Schnittstelle
+
+Der PhotoFrame nutzt dieselbe Web-Schnittstelle, die auch die Freigabeseite von Synology Photos im Browser verwendet: `webapi/entry.cgi` mit den Bereichen `SYNO.Foto.Browse.*`, `SYNO.Foto.Thumbnail` und `SYNO.Foto.Streaming`.
+
+- **Herkunft:** Die Schnittstelle gehört zu Synology Photos und damit zu Synology. Sie ist **nicht Open Source** und wird von Synology nicht öffentlich dokumentiert. Eine offizielle Referenz gibt es nur für einzelne DSM-Bereiche wie die Anmeldung, nicht für Synology Photos.
+- **Der Client ist eine Eigenentwicklung.** `server/services/synology-client.ts` kommt ohne fremde Bibliothek aus. Aufrufe und Parameter wurden ermittelt, indem die Anfragen der Synology-Freigabeseite im Browser beobachtet und gegen ein echtes NAS nachgestellt wurden. Die Ergebnisse stehen in [`docs/phase1-synology-api.md`](docs/phase1-synology-api.md). Zur allgemeinen Orientierung gibt es öffentlich zugängliche, inoffizielle Beschreibungen der Schnittstelle aus der Community. Code wurde daraus nicht übernommen.
+- **Rechtlich:** Der PhotoFrame macht nichts anderes als ein Browser mit einem Freigabelink. Er greift auf Alben zu, die der Besitzer selbst „für alle mit dem Link“ freigegeben hat. Anmeldedaten oder Sperren umgeht er nicht.
+- **Risiko:** Weil die Schnittstelle inoffiziell ist, kann Synology sie mit einem Update von Synology Photos ändern. Geprüft ist sie mit Synology Photos unter DSM 7. Bricht etwas, zeigt `/admin` den Fehler beim Album an, und `npm run test:synology -- <link>` prüft den Ablauf Schritt für Schritt.
+
+## Offene Punkte und mögliche Erweiterungen
+
+**Noch zu prüfen**
+
+- Dauerbetrieb und Ressourcenverbrauch über mehrere Tage
+- Autoplay mit Ton und Fortsetzen nach Neustart (`localStorage`) im Fully-Screensaver
+
+**Mögliche Erweiterungen**
+
+- **Passwortgeschützte Album-Freigaben:** In Synology lässt sich ein Freigabelink zusätzlich mit Passwort schützen. Feld und Anmeldung (`SYNO.Core.Sharing.Login`) sind im PhotoFrame schon vorgesehen, das Passwort wird getrennt in `data/secrets.json` gespeichert. Mit einer echten passwortgeschützten Freigabe getestet ist das aber noch nicht.
+- **Einstellungen sichern und wiederherstellen:** In `/admin` die Konfiguration als Datei herunterladen und wieder einspielen, z. B. vor einem Umzug auf einen anderen Server. Freigabepasswörter wären in der Sicherung nur auf Wunsch enthalten. Heute legt `deploy/update.sh` vor jedem Update automatisch eine Sicherung von `data/` an (`data/backup-*.tar.gz`, die letzten fünf). Einspielen geht dann nur von Hand mit `tar -xzf`.
+- **Zugriff mit DSM-Benutzer statt Freigabelink:** Ermöglicht auch private, nicht freigegebene Alben und Ordner. Dafür bräuchte der Dienst eigene Synology-Zugangsdaten, deshalb ist das bewusst zurückgestellt.
+- Weitere Ideen aus der Spezifikation (Abschnitt 21): zeitabhängige und saisonale Playlists, Wetter und Familienkalender als Einblendung, Anbindung an ioBroker, Node-RED oder MQTT, Steuerung über die Fully-REST-API, mehrere Bilderrahmen mit eigenen Geräteprofilen, Installation als PWA.
+
+## Lizenz
+
+[MIT](LICENSE): Nutzung, Änderung und Weitergabe sind frei, auch kommerziell, solange der Lizenz- und Copyright-Hinweis erhalten bleibt. Es gibt keine Gewährleistung.
+
+Der Code ist eine Eigenentwicklung. Funktionsumfang und Ideen sind von bestehenden Open-Source-Projekten rund um Synology Photos inspiriert. Code wurde daraus nicht übernommen, die Synology-Anbindung wurde direkt an einem echten NAS ermittelt.
+
+### Entstehung mit KI-Unterstützung
+
+Dieses Projekt wurde mit Unterstützung von Claude (Anthropic) als KI-Programmierassistent entwickelt. Spezifikation, Entscheidungen, Tests am echten System und Freigabe lagen beim Maintainer. Die Lizenz gilt für den gesamten Code unabhängig davon, wie er entstanden ist. Beiträge und Fehlermeldungen sind willkommen, gern auch KI-gestützt, solange sie geprüft und getestet sind.
