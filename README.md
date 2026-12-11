@@ -2,6 +2,17 @@
 
 Liest freigegebene Alben aus **Synology Photos** über ihren Freigabelink ein und spielt Fotos und Videos im Browser als Vollbild-Diashow ab, nach eigenen Einstellungen. Ein kleiner Node.js-Dienst im lokalen Netz erledigt das, ohne Cloud, ohne Kopie der Fotos und ohne Datenbank.
 
+## Ansicht
+
+![Bilderrahmen: Vollbild-Diashow mit Uhrzeit, Datum und Aufnahmeort, Hochkantbild mit unscharfem Rand](docs/screenshots/player.png)
+
+<p>
+  <img src="docs/screenshots/admin-alben.png" width="49%" alt="Administration: Live-Vorschau im Bilderrahmen, NAS-Adresse und mehrere Alben mit Status">
+  <img src="docs/screenshots/admin-einstellungen.png" width="49%" alt="Administration: Anzeigedauer, Reihenfolge, Übergangseffekte und Ken-Burns-Effekt">
+</p>
+
+Oben der Bilderrahmen unter `/player`, darunter die Administration unter `/admin` mit Alben, Wiedergabe und Übergängen. Die Aufnahmen stammen aus dem Demo-Modus (`npm run demo`) und zeigen erzeugte Grafiken statt Fotos.
+
 ## Funktionen
 
 - **Alben über den Freigabelink:** Link aus Synology Photos einfügen, fertig. Neue Fotos im Album erscheinen automatisch, entfernte verschwinden.
@@ -244,6 +255,7 @@ npm run dev               # Backend :3080 + Vite :5173 (mit API-Proxy)
 | Befehl | Zweck |
 |---|---|
 | `npm run test:synology -- <link>` | Machbarkeitsprüfung gegen ein echtes Album (Phase 1) |
+| `npm run demo` | Demo ohne NAS und ohne echte Fotos unter `http://localhost:3090` (Passwort `demo`), z. B. für Screenshots |
 | `npm test` | Unit- und Integrationstests (mit nachgebauter Synology-Freigabe) |
 | `npm run typecheck` | TypeScript für Server und Client |
 | `npm run build` | `dist/server` und `dist/client` |
