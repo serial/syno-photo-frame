@@ -42,17 +42,32 @@ Spezifikation: [`spec.md`](spec.md) · Ergebnisse der API-Prüfung: [`docs/phase
 
 ---
 
-## Installation auf einem Linux-Server (z. B. Ubuntu 22.04)
+## Installation
 
-Voraussetzungen: Node.js 22, npm, Git, systemd. Ein kleiner Server, eine VM oder ein Raspberry Pi im selben Netz wie das NAS reicht.
+Es gibt zwei Wege. Beide führen zum selben Ergebnis, einem Dienst auf Port 3080.
+
+| | **A: Installationsskript** (empfohlen) | **B: Manuell** |
+|---|---|---|
+| Für | Linux-Server mit systemd, z. B. Ubuntu, Debian, Raspberry Pi OS | Windows, macOS oder Linux ohne systemd, zum Ausprobieren oder für eigene Dienstverwaltung |
+| Aufwand | Klonen, ein Befehl | Klonen, bauen, Umgebung setzen, Start selbst einrichten |
+| Erledigt automatisch | Benutzer, Build, Admin-Passwort, systemd-Dienst mit Autostart und Härtung, Updates per Skript | – |
+
+Danach folgt für beide Wege dieselbe [erste Einrichtung](#erste-einrichtung).
+
+### Weg A: Installationsskript
+
+**1. Voraussetzungen:** Node.js 22, npm, Git und systemd auf einem Rechner im selben Netz wie das NAS. Eine kleine VM oder ein Raspberry Pi reicht. Node.js 22 gibt es bei älteren Distributionen nicht über die normalen Paketquellen, dann z. B. über [NodeSource](https://github.com/nodesource/distributions) installieren. Prüfen mit `node -v`.
+
+**2. Repository klonen** – genau nach `/opt/funkyhome-photoframe`, das Skript erwartet diesen Pfad:
 
 ```bash
 sudo git clone https://github.com/serial/syno-photo-frame.git /opt/funkyhome-photoframe
-cd /opt/funkyhome-photoframe
-sudo ./deploy/install.sh
 ```
 
-**Zugriff auf GitHub.** Ist das Repository öffentlich, klappt `git clone` ohne Anmeldung, und dieser Schritt entfällt. Ist es privat, nimmt GitHub beim Klonen kein Kontopasswort an. Am einfachsten geht es dann mit der GitHub CLI. Die Anmeldung erfolgt einmalig als root, weil Installation und Updates mit `sudo` laufen:
+<details>
+<summary>Nur bei einem privaten Repository: Zugriff auf GitHub einrichten</summary>
+
+Ist das Repository öffentlich, klappt `git clone` ohne Anmeldung, und dieser Schritt entfällt. Ist es privat, nimmt GitHub beim Klonen kein Kontopasswort an. Am einfachsten geht es dann mit der GitHub CLI. Die Anmeldung erfolgt einmalig als root, weil Installation und Updates mit `sudo` laufen:
 
 ```bash
 sudo apt install gh              # bei älteren Ubuntu-Versionen: Paketquelle laut cli.github.com einrichten
@@ -70,31 +85,62 @@ Danach funktionieren `sudo git clone` und `sudo ./deploy/update.sh` ohne weitere
 
 Die gh-Anmeldung gibt dem Server Zugriff auf alle Repositories des Kontos. Schlanker ist ein Deploy Key, der nur dieses Repository lesen darf. Dazu `sudo ssh-keygen -t ed25519 -f /root/.ssh/id_ed25519 -N ""` ausführen und den Inhalt von `/root/.ssh/id_ed25519.pub` auf GitHub unter Repository → Settings → Deploy keys eintragen, ohne Schreibzugriff. Danach `git@github.com:serial/syno-photo-frame.git` klonen.
 
-Das Skript erledigt:
+</details>
 
-1. Prüft die Node-Version und ob Port 3080 frei ist
-2. Legt den unprivilegierten Benutzer `photoframe` an
-3. Führt `npm ci`, `npm run build` und `npm prune --omit=dev` aus
-4. Legt `/etc/funkyhome-photoframe.env` mit einem zufälligen Admin-Passwort an (`sudo cat /etc/funkyhome-photoframe.env`)
-5. Installiert, aktiviert und startet den systemd-Dienst
-
-Danach `/admin` öffnen, den Freigabelink eintragen, „Verbindung testen“ klicken und speichern.
-
-### Admin-Passwort ändern
-
-Das Admin-Passwort steht in **`/etc/funkyhome-photoframe.env`** in der Zeile `ADMIN_PASSWORD=…`. Die Datei gehört root, außer root darf nur der Dienst sie lesen. Das Passwort lässt sich bewusst nicht über `/admin` ändern.
+**3. Installationsskript ausführen:**
 
 ```bash
-sudo grep ADMIN_PASSWORD /etc/funkyhome-photoframe.env    # aktuelles Passwort anzeigen
-sudo nano /etc/funkyhome-photoframe.env                   # Zeile ändern: ADMIN_PASSWORD=Wunsch-Kennwort
-sudo systemctl restart funkyhome-photoframe               # übernehmen
+cd /opt/funkyhome-photoframe
+sudo ./deploy/install.sh
 ```
 
-- **Kein Rebuild, kein Update nötig.** Der Dienst liest die Datei nur beim Start, deshalb reicht ein Neustart. Das dauert ein bis zwei Sekunden, der Bilderrahmen macht danach selbst weiter.
-- **Bestehende Anmeldungen werden ungültig.** Nach dem Neustart muss sich jeder Browser mit dem neuen Passwort neu anmelden.
-- **Sonderzeichen:** Ohne weiteres gehen Buchstaben, Ziffern und `- _ . , : @`. Passwörter mit anderen Zeichen wie Leerzeichen, `$`, `#`, `\` oder Anführungszeichen gehören in einfache Anführungszeichen: `ADMIN_PASSWORD='ein geheimes Kennwort'`. Ein einfaches Anführungszeichen im Passwort selbst geht dann nicht.
-- **Leere Zeile `ADMIN_PASSWORD=`:** Die Administration ist dann gesperrt, der Bilderrahmen läuft weiter.
-- `update.sh` lässt die Datei unverändert. `install.sh` legt die Datei nur an, wenn es sie noch nicht gibt, und überschreibt ein geändertes Passwort nie.
+Das Skript
+
+1. prüft die Node-Version und ob Port 3080 frei ist,
+2. legt den unprivilegierten Benutzer `photoframe` an,
+3. führt `npm ci`, `npm run build` und `npm prune --omit=dev` aus,
+4. legt `/etc/funkyhome-photoframe.env` mit einem zufälligen Admin-Passwort an,
+5. installiert, aktiviert und startet den systemd-Dienst `funkyhome-photoframe`, der auch nach einem Neustart des Servers automatisch läuft.
+
+Am Ende meldet es `Fertig` mit der Adresse der Administration.
+
+**4. Admin-Passwort anzeigen:**
+
+```bash
+sudo grep ADMIN_PASSWORD /etc/funkyhome-photoframe.env
+```
+
+Weiter mit der [ersten Einrichtung](#erste-einrichtung).
+
+### Weg B: Manuell
+
+Voraussetzungen: Node.js 22, npm und Git. Das Verzeichnis ist frei wählbar.
+
+```bash
+git clone https://github.com/serial/syno-photo-frame.git
+cd syno-photo-frame
+npm ci
+npm run build
+cp .env.example .env      # darin mindestens ADMIN_PASSWORD setzen
+npm start                 # startet den Dienst auf Port 3080
+```
+
+- Der Dienst liest beim Start die `.env` im Projektverzeichnis. Alle Variablen stehen unter [Konfiguration](#konfiguration).
+- Einstellungen, Freigabepasswörter und Cache landen in `./data` (änderbar mit `DATA_DIR`).
+- `npm start` läuft nur, solange das Terminal offen ist. Für den Dauerbetrieb den Start selbst einrichten, z. B. mit der mitgelieferten systemd-Unit [`deploy/funkyhome-photoframe.service`](deploy/funkyhome-photoframe.service) als Vorlage oder der Aufgabenplanung unter Windows.
+- Einen Vite-Server braucht es im Betrieb nicht. Express liefert das gebaute Frontend aus `dist/client` aus.
+
+### Erste Einrichtung
+
+Gilt für beide Wege:
+
+1. `http://<server>:3080/admin` im Browser öffnen und mit dem Admin-Passwort anmelden.
+2. Unter **Alben** die **NAS-Adresse im LAN** eintragen, z. B. `192.168.1.20`.
+3. Den Freigabelink eines Albums einfügen und **Verbindung testen** klicken. Wie Alben und Links in Synology Photos angelegt werden, steht unter [Alben in Synology Photos vorbereiten](#alben-in-synology-photos-vorbereiten).
+4. Nach Wunsch weitere Alben hinzufügen, Wiedergabe und Übergänge einstellen, dann **Änderungen speichern**.
+5. `http://<server>:3080/player` auf dem Anzeigegerät öffnen, z. B. als Screensaver-URL in [Fully Kiosk](#fully-kiosk).
+
+---
 
 ## Alben in Synology Photos vorbereiten
 
@@ -126,25 +172,9 @@ Album öffnen → **Teilen** → „Freigabelink aktivieren“ → Datenschutz �
 
 ## Betrieb
 
-### Manuelle Installation
-
-```bash
-npm ci
-npm run build
-ADMIN_PASSWORD=… npm start
-```
-
-Der Produktivbetrieb braucht keinen Vite-Server. Express liefert das gebaute Frontend aus `dist/client` aus.
-
-### Dienst verwalten
-
-```bash
-sudo systemctl status funkyhome-photoframe
-sudo systemctl restart funkyhome-photoframe
-journalctl -u funkyhome-photoframe -f
-```
-
 ### Update
+
+**Weg A (Installationsskript):**
 
 ```bash
 cd /opt/funkyhome-photoframe
@@ -152,6 +182,34 @@ sudo ./deploy/update.sh
 ```
 
 Das Skript sichert vorher `data/` (Einstellungen und Secrets, ohne Cache) nach `data/backup-<datum>.tar.gz` und behält die letzten fünf Sicherungen. Danach folgen `git pull`, `npm ci`, Build und Neustart. Die Einstellungen bleiben erhalten, weil sie nicht im Repository liegen.
+
+**Weg B (manuell):** Im Projektverzeichnis `git pull`, `npm ci` und `npm run build` ausführen und den Dienst neu starten.
+
+### Dienst verwalten (Weg A)
+
+```bash
+sudo systemctl status funkyhome-photoframe
+sudo systemctl restart funkyhome-photoframe
+journalctl -u funkyhome-photoframe -f
+```
+
+### Admin-Passwort ändern
+
+Das Passwort lässt sich bewusst nicht über `/admin` ändern. Es steht in der Zeile `ADMIN_PASSWORD=…`:
+
+- **Weg A:** in **`/etc/funkyhome-photoframe.env`**. Die Datei gehört root, außer root darf nur der Dienst sie lesen.
+- **Weg B:** in der `.env` im Projektverzeichnis.
+
+```bash
+sudo nano /etc/funkyhome-photoframe.env                   # Zeile ändern: ADMIN_PASSWORD=Wunsch-Kennwort
+sudo systemctl restart funkyhome-photoframe               # übernehmen
+```
+
+- **Kein Rebuild, kein Update nötig.** Der Dienst liest die Datei nur beim Start, deshalb reicht ein Neustart. Das dauert ein bis zwei Sekunden, der Bilderrahmen macht danach selbst weiter.
+- **Bestehende Anmeldungen werden ungültig.** Nach dem Neustart muss sich jeder Browser mit dem neuen Passwort neu anmelden.
+- **Sonderzeichen:** Ohne weiteres gehen Buchstaben, Ziffern und `- _ . , : @`. Passwörter mit anderen Zeichen wie Leerzeichen, `$`, `#`, `\` oder Anführungszeichen gehören in einfache Anführungszeichen: `ADMIN_PASSWORD='ein geheimes Kennwort'`. Ein einfaches Anführungszeichen im Passwort selbst geht dann nicht.
+- **Leere Zeile `ADMIN_PASSWORD=`:** Die Administration ist dann gesperrt, der Bilderrahmen läuft weiter.
+- `update.sh` lässt die Datei unverändert. `install.sh` legt die Datei nur an, wenn es sie noch nicht gibt, und überschreibt ein geändertes Passwort nie.
 
 ---
 
