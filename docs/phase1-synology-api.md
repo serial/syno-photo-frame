@@ -63,7 +63,7 @@ Vorhandene Open-Source-Projekte rund um Synology Photos dienten nur zur Orientie
 
 ## Offen / noch zu prüfen
 
-1. ~~Echte Videodateien~~: erledigt, siehe „Videos“. Noch offen ist nur die Wiedergabe im Fully-WebView auf dem Tab.
+1. ~~Echte Videodateien~~: erledigt, siehe „Videos“. Auch im Fully-WebView auf dem Tablet laufen Videos automatisch und mit Ton.
 2. **Passwortgeschützte Freigaben:** Der Login über `SYNO.Core.Sharing.Login` (Parameter `sharing_id`, `password`) ist eingebaut, aber **noch nicht getestet**.
 3. ~~**Session-Laufzeit**~~: erledigt. Wie lange `sharing_sid` gültig bleibt, ist weiterhin nicht gemessen. Im Dauerbetrieb über 9 Tage hat die automatische Erneuerung aber zuverlässig funktioniert, ohne Fehler im Log.
 4. Für Alben mit mehr als 500 Einträgen ist die Paginierung implementiert, aber nicht getestet. Das Testalbum hat nur 9 Einträge.
