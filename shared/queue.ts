@@ -80,6 +80,11 @@ export class PlaybackQueue {
     return this.ids.length;
   }
 
+  /** Index of the item shown last (-1 = none yet). */
+  get currentIndex(): number {
+    return this.position;
+  }
+
   get currentId(): string | undefined {
     return this.ids[this.position];
   }

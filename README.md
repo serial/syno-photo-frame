@@ -20,8 +20,9 @@ Oben der Bilderrahmen unter `/player`, darunter die Administration unter `/admin
 - **Alben über den Freigabelink:** Link aus Synology Photos einfügen, fertig. Neue Fotos im Album erscheinen automatisch, entfernte verschwinden.
 - **Mehrere Alben gleichzeitig:** Alle Fotos laufen in einer gemeinsamen Diashow, doppelte Fotos erscheinen nur einmal, einzelne Alben lassen sich pausieren.
 - **Diashow nach Wunsch:** Anzeigedauer 5–600 s, Reihenfolge zufällig, wie im Album oder nach Datum, Übergänge (Überblenden, über Schwarz, Schieben, Zoom, zufällig, ohne) mit eigener Dauer, optional Ken-Burns-Effekt.
-- **Saubere Darstellung:** Hochkantfotos mit unscharfem Hintergrund, Fotos und Videos gemischt, Vorladen ohne schwarze Zwischenbilder, optional Uhrzeit, Datum und Albumname.
+- **Saubere Darstellung:** Hochkantfotos mit unscharfem Hintergrund, Fotos und Videos gemischt, Vorladen ohne schwarze Zwischenbilder, optional Uhrzeit, Datum und Albumname sowie ein dezenter Countdown bis zum nächsten Foto (Linie, Ring oder Sekunden).
 - **Administration im Browser:** Mit Passwortschutz und Live-Vorschau. Einstellungen greifen ohne Neustart.
+- **Debug-Infos auf dem Gerät:** Auf Wunsch zeigt der Bilderrahmen oben links, ob er nach einem Neustart an der alten Stelle weitergemacht hat, die aktuelle Position und wann sie zuletzt gespeichert wurde.
 - **Nur im lokalen Netz:** Das NAS wird ausschließlich über seine lokale IP angesprochen. Kein Cloud-Dienst, kein CDN, keine Datenbank, kein Docker.
 
 ## Was die Installation bereitstellt
@@ -339,7 +340,7 @@ Der PhotoFrame nutzt dieselbe Web-Schnittstelle, die auch die Freigabeseite von 
 
 **Noch zu prüfen**
 
-- Fortsetzen nach Neustart (`localStorage`) im Fully-Screensaver
+- Fortsetzen nach Neustart (`localStorage`) im Fully-Screensaver. Zum Prüfen in `/admin` unter Einblendungen die Debug-Infos einschalten und Fully neu starten: Die Zeile „Start“ zeigt dann „Fortgesetzt nach … von …“ oder den Grund für einen Neustart.
 
 **Mögliche Erweiterungen**
 

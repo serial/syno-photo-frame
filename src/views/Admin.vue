@@ -284,6 +284,13 @@ const overlayOptions = [
   { key: 'filename', label: 'Dateiname' },
 ] as const;
 
+const countdownOptions = [
+  { value: 'off', label: 'Aus' },
+  { value: 'line', label: 'Linie' },
+  { value: 'ring', label: 'Ring' },
+  { value: 'number', label: 'Sekunden' },
+] as const;
+
 function toggleRandom(effect: ConcreteEffect, on: boolean) {
   if (!draft.value) return;
   const list = draft.value.transition.randomEffects.filter((e) => e !== effect);
@@ -606,6 +613,28 @@ function formatUptime(s: number) {
                 <span>{{ o.label }}</span>
               </label>
             </div>
+            <fieldset class="field">
+              <legend>Countdown bis zum nächsten Foto</legend>
+              <div class="segmented">
+                <label v-for="o in countdownOptions" :key="o.value">
+                  <input v-model="draft.overlay.countdown" type="radio" name="countdown" :value="o.value" />
+                  <span>{{ o.label }}</span>
+                </label>
+              </div>
+            </fieldset>
+            <p class="intro">
+              Die Linie läuft am unteren Rand, Ring und Sekunden stehen unten rechts. Bei Videos ist der Countdown
+              ausgeblendet.
+            </p>
+            <label class="check">
+              <input v-model="draft.overlay.debug" type="checkbox" />
+              <span>Debug-Infos auf dem Bilderrahmen anzeigen</span>
+            </label>
+            <p v-if="draft.overlay.debug" class="intro">
+              Oben links erscheint ein Feld mit Infos zum Gerät: ob die Diashow nach einem Neustart fortgesetzt wurde,
+              die aktuelle Position und wann sie zuletzt gespeichert wurde. Der Bilderrahmen übernimmt die Einstellung
+              spätestens nach einer Minute.
+            </p>
           </section>
 
           <!-- Sync & cache -->

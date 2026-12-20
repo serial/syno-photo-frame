@@ -10,7 +10,7 @@ import type {
   Settings,
   SourceConfig,
 } from '../../shared/types.js';
-import { CONCRETE_EFFECTS, TRANSITION_EFFECTS } from '../../shared/types.js';
+import { CONCRETE_EFFECTS, COUNTDOWN_STYLES, TRANSITION_EFFECTS } from '../../shared/types.js';
 import { DEFAULT_SETTINGS, LIMITS } from '../config/defaults.js';
 import { parseShareUrl } from './synology-client.js';
 import { parseLocalAddress, toLocalShareUrl } from './network.js';
@@ -221,6 +221,8 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
       photoLocation: v.bool(overlay, 'photoLocation', base.overlay.photoLocation, 'overlay'),
       filename: v.bool(overlay, 'filename', base.overlay.filename, 'overlay'),
       albumName: v.bool(overlay, 'albumName', base.overlay.albumName, 'overlay'),
+      countdown: v.oneOf(overlay, 'countdown', base.overlay.countdown, COUNTDOWN_STYLES, 'overlay'),
+      debug: v.bool(overlay, 'debug', base.overlay.debug, 'overlay'),
     },
     sync: {
       intervalMinutes: v.int(sync, 'intervalMinutes', base.sync.intervalMinutes, LIMITS.syncIntervalMinutes, 'sync'),

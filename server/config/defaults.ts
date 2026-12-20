@@ -45,6 +45,8 @@ export const DEFAULT_SETTINGS: Settings = {
     photoLocation: false,
     filename: false,
     albumName: false,
+    countdown: 'off',
+    debug: false,
   },
   sync: { intervalMinutes: 15 },
   cache: { metadataEnabled: true, mediaEnabled: false, maxSizeMb: 512 },

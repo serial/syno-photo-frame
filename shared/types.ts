@@ -30,6 +30,10 @@ export type TransitionEffect =
 export type ConcreteEffect = Exclude<TransitionEffect, 'random'>;
 export type DisplayFit = 'contain' | 'cover' | 'blur';
 export type ThumbnailSize = 'm' | 'xl';
+/** Visual countdown until the next photo. */
+export type CountdownStyle = 'off' | 'line' | 'ring' | 'number';
+
+export const COUNTDOWN_STYLES: CountdownStyle[] = ['off', 'line', 'ring', 'number'];
 
 export const TRANSITION_EFFECTS: TransitionEffect[] = [
   'crossfade',
@@ -98,6 +102,10 @@ export interface Settings {
     photoLocation: boolean;
     filename: boolean;
     albumName: boolean;
+    /** Countdown until the next photo (not shown for videos). */
+    countdown: CountdownStyle;
+    /** Debug panel on the player: resume status, position, device. */
+    debug: boolean;
   };
   sync: { intervalMinutes: number };
   cache: { metadataEnabled: boolean; mediaEnabled: boolean; maxSizeMb: number };

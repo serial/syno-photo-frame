@@ -85,7 +85,13 @@ describe('PlaybackQueue', () => {
 
     const q2 = new PlaybackQueue(list, opts, seeded(99), JSON.parse(JSON.stringify(snap)));
     expect(q2.currentId).toBe(third);
+    expect(q2.currentIndex).toBe(2);
     expect(q2.next()!.id).toBe(expectedNext);
+    expect(q2.currentIndex).toBe(3);
+  });
+
+  it('meldet vor dem ersten Foto die Position -1', () => {
+    expect(new PlaybackQueue(items(3), opts, seeded(1)).currentIndex).toBe(-1);
   });
 
   it('ignoriert einen gespeicherten Stand mit anderer Reihenfolge', () => {

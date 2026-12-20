@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import type { ConcreteEffect, MediaItem, PlayerSettings } from '../../shared/types';
 import { PlaybackQueue } from '../../shared/queue';
 import { pickEffect, runTransition } from '../composables/usePlayback';
 import { useQueueStorage } from '../composables/usePlaylist';
 import MediaLayer from './MediaLayer.vue';
 import PlayerOverlay from './PlayerOverlay.vue';
+import SlideCountdown from './SlideCountdown.vue';
+import DebugPanel, { type PlayerDebugInfo } from './DebugPanel.vue';
 
 const props = defineProps<{
   settings: PlayerSettings;
@@ -30,6 +32,18 @@ const current = shallowRef<MediaItem | null>(null);
 const empty = ref(false);
 
 const storage = useQueueStorage(props.storageKey);
+/** Current photo's display time, for the countdown (null for videos). */
+const slide = shallowRef<{ startedAt: number; durationMs: number } | null>(null);
+const debug = reactive<PlayerDebugInfo>({
+  resume: '–',
+  storage: !props.storageKey ? 'disabled' : storage.available ? 'available' : 'unavailable',
+  lastSavedAt: null,
+  position: 0,
+  queueSize: 0,
+  order: '',
+  shown: 0,
+  revision: '',
+});
 let queue: PlaybackQueue | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let busy = false;
@@ -58,6 +72,12 @@ function clearTimer() {
 function schedule(ms: number) {
   clearTimer();
   timer = setTimeout(() => void advance(), ms);
+}
+
+/** Show the current photo for ms, then advance (drives the countdown). */
+function startSlide(ms: number) {
+  slide.value = { startedAt: Date.now(), durationMs: ms };
+  schedule(ms);
 }
 
 function imageDurationMs(): number {
@@ -125,15 +145,21 @@ async function advance(): Promise<void> {
       current.value = next;
       empty.value = false;
       emit('change', next);
-      if (props.settings.playback.resumePlayback) storage.save(queue.snapshot());
+      if (props.settings.playback.resumePlayback) {
+        storage.save(queue.snapshot());
+        if (storage.available) debug.lastSavedAt = Date.now();
+      }
+      debug.shown++;
+      updateDebugPosition();
 
       if (next.type === 'video' && !poster) {
         const max = props.settings.video.maxDurationSeconds;
         // ended/failed from the layer advance; this is the safety net
         const cap = max ? max * 1000 : (next.durationSeconds ? next.durationSeconds * 1000 + 15_000 : 30 * 60_000);
+        slide.value = null;
         schedule(cap);
       } else {
-        schedule(imageDurationMs());
+        startSlide(imageDurationMs());
       }
       return;
     }
@@ -154,16 +180,50 @@ function onLayerFailed(idx: 0 | 1) {
   if (idx === front.value) void advance();
 }
 
+function updateDebugPosition() {
+  if (!queue) return;
+  debug.position = queue.currentIndex + 1;
+  debug.queueSize = queue.size;
+}
+
+const ORDER_LABELS: Record<string, string> = {
+  shuffle: 'Zufällig',
+  album: 'Wie im Album',
+  newest: 'Neueste zuerst',
+  oldest: 'Älteste zuerst',
+};
+
 function init() {
-  const snapshot = props.settings.playback.resumePlayback ? storage.load() : null;
+  const resume = props.settings.playback.resumePlayback;
+  const snapshot = resume ? storage.load() : null;
   queue = new PlaybackQueue(playable.value, queueOptions(), Math.random, snapshot);
   empty.value = queue.size === 0;
+
+  if (!props.storageKey) debug.resume = 'Vorschau, ohne Fortsetzen';
+  else if (!resume) debug.resume = 'Neu gestartet, Fortsetzen ist aus';
+  else if (!storage.available) debug.resume = 'Neu gestartet, Browser speichert nichts';
+  else if (!snapshot) debug.resume = 'Neu gestartet, kein gespeicherter Stand';
+  else if (snapshot.order !== props.settings.playback.order) debug.resume = 'Neu gestartet, Reihenfolge wurde geändert';
+  else if (queue.currentIndex < 0) debug.resume = 'Neu gestartet, gespeicherter Stand war leer';
+  else debug.resume = `Fortgesetzt nach ${queue.currentIndex + 1} von ${queue.size}`;
+  updateDebugPosition();
+
   void advance();
 }
+
+watch(
+  () => [props.settings.playback.order, props.settings.revision] as const,
+  ([order, revision]) => {
+    debug.order = ORDER_LABELS[order] ?? order;
+    debug.revision = revision;
+  },
+  { immediate: true },
+);
 
 watch(playable, (items) => {
   if (!queue) return;
   queue.update(items);
+  updateDebugPosition();
   // Currently displayed medium was removed → continue right away
   if (current.value && !items.some((i) => i.id === current.value!.id)) {
     void advance();
@@ -174,7 +234,10 @@ watch(playable, (items) => {
 
 watch(
   () => [props.settings.playback.order, props.settings.playback.repeat, props.settings.playback.avoidDuplicates],
-  () => queue?.setOptions(queueOptions()),
+  () => {
+    queue?.setOptions(queueOptions());
+    updateDebugPosition();
+  },
 );
 
 watch(
@@ -188,7 +251,7 @@ watch(
 watch(
   () => props.imageDurationSeconds,
   () => {
-    if (current.value?.type === 'image') schedule(imageDurationMs());
+    if (current.value?.type === 'image') startSlide(imageDurationMs());
   },
 );
 
@@ -231,6 +294,14 @@ defineExpose({ skip });
       @failed="onLayerFailed(1)"
     />
     <PlayerOverlay :overlay="settings.overlay" :item="current" :albums="albums ?? {}" :compact="!!preview" />
+    <SlideCountdown
+      v-if="slide && settings.overlay.countdown !== 'off'"
+      :style-name="settings.overlay.countdown"
+      :started-at="slide.startedAt"
+      :duration-ms="slide.durationMs"
+      :compact="!!preview"
+    />
+    <DebugPanel v-if="settings.overlay.debug" :info="debug" :item="current" :compact="!!preview" />
     <slot v-if="empty" name="empty" />
   </div>
 </template>

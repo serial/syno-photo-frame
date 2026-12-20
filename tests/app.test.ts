@@ -35,6 +35,15 @@ describe('validateSettings', () => {
     expect(validateSettings({ playback: { imageDurationSeconds: 120 } }).playback.imageDurationSeconds).toBe(120);
   });
 
+  it('prüft Countdown-Stil und Debug-Schalter', () => {
+    const ok = validateSettings({ overlay: { countdown: 'ring', debug: true } });
+    expect(ok.overlay.countdown).toBe('ring');
+    expect(ok.overlay.debug).toBe(true);
+    expect(validateSettings({}).overlay).toMatchObject({ countdown: 'off', debug: false });
+    expect(() => validateSettings({ overlay: { countdown: 'blink' } })).toThrow(ValidationError);
+    expect(() => validateSettings({ overlay: { debug: 'ja' } })).toThrow(ValidationError);
+  });
+
   it('meldet alle Fehler auf einmal', () => {
     try {
       validateSettings({
