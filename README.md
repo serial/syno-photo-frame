@@ -38,7 +38,7 @@ Ein einziger Dienst auf Port 3080 liefert im Hintergrund die API und im Browser 
 
 Ein typischer Einsatz ist ein Android-Tablet an der Wand, auf dem **Fully Kiosk Browser** ein Smart-Home-Bedienfeld anzeigt. Fully hat eine Screensaver-Funktion: Wird das Tablet eine Weile nicht benutzt, ruft Fully eine frei wählbare URL auf, hier `http://<server>:3080/player`. Ohne Bedienung zeigt das Tablet dann die Fotos aus Synology Photos, bei Berührung oder Bewegung ist sofort wieder das Bedienfeld da. Die Einrichtung steht unter [Fully Kiosk](#fully-kiosk).
 
-Spezifikation: [`spec.md`](spec.md) · Ergebnisse der API-Prüfung: [`docs/phase1-synology-api.md`](docs/phase1-synology-api.md)
+Ergebnisse der API-Prüfung: [`docs/phase1-synology-api.md`](docs/phase1-synology-api.md)
 
 ---
 
@@ -58,10 +58,10 @@ Danach folgt für beide Wege dieselbe [erste Einrichtung](#erste-einrichtung).
 
 **1. Voraussetzungen:** Node.js 22, npm, Git und systemd auf einem Rechner im selben Netz wie das NAS. Eine kleine VM oder ein Raspberry Pi reicht. Node.js 22 gibt es bei älteren Distributionen nicht über die normalen Paketquellen, dann z. B. über [NodeSource](https://github.com/nodesource/distributions) installieren. Prüfen mit `node -v`.
 
-**2. Repository klonen** – genau nach `/opt/funkyhome-photoframe`, das Skript erwartet diesen Pfad:
+**2. Repository klonen** – genau nach `/opt/syno-photo-frame`, das Skript erwartet diesen Pfad:
 
 ```bash
-sudo git clone https://github.com/serial/syno-photo-frame.git /opt/funkyhome-photoframe
+sudo git clone https://github.com/serial/syno-photo-frame.git /opt/syno-photo-frame
 ```
 
 <details>
@@ -90,7 +90,7 @@ Die gh-Anmeldung gibt dem Server Zugriff auf alle Repositories des Kontos. Schla
 **3. Installationsskript ausführen:**
 
 ```bash
-cd /opt/funkyhome-photoframe
+cd /opt/syno-photo-frame
 sudo ./deploy/install.sh
 ```
 
@@ -99,15 +99,15 @@ Das Skript
 1. prüft die Node-Version und ob Port 3080 frei ist,
 2. legt den unprivilegierten Benutzer `photoframe` an,
 3. führt `npm ci`, `npm run build` und `npm prune --omit=dev` aus,
-4. legt `/etc/funkyhome-photoframe.env` mit einem zufälligen Admin-Passwort an,
-5. installiert, aktiviert und startet den systemd-Dienst `funkyhome-photoframe`, der auch nach einem Neustart des Servers automatisch läuft.
+4. legt `/etc/syno-photo-frame.env` mit einem zufälligen Admin-Passwort an,
+5. installiert, aktiviert und startet den systemd-Dienst `syno-photo-frame`, der auch nach einem Neustart des Servers automatisch läuft.
 
 Am Ende meldet es `Fertig` mit der Adresse der Administration.
 
 **4. Admin-Passwort anzeigen:**
 
 ```bash
-sudo grep ADMIN_PASSWORD /etc/funkyhome-photoframe.env
+sudo grep ADMIN_PASSWORD /etc/syno-photo-frame.env
 ```
 
 Weiter mit der [ersten Einrichtung](#erste-einrichtung).
@@ -127,7 +127,7 @@ npm start                 # startet den Dienst auf Port 3080
 
 - Der Dienst liest beim Start die `.env` im Projektverzeichnis. Alle Variablen stehen unter [Konfiguration](#konfiguration).
 - Einstellungen, Freigabepasswörter und Cache landen in `./data` (änderbar mit `DATA_DIR`).
-- `npm start` läuft nur, solange das Terminal offen ist. Für den Dauerbetrieb den Start selbst einrichten, z. B. mit der mitgelieferten systemd-Unit [`deploy/funkyhome-photoframe.service`](deploy/funkyhome-photoframe.service) als Vorlage oder der Aufgabenplanung unter Windows.
+- `npm start` läuft nur, solange das Terminal offen ist. Für den Dauerbetrieb den Start selbst einrichten, z. B. mit der mitgelieferten systemd-Unit [`deploy/syno-photo-frame.service`](deploy/syno-photo-frame.service) als Vorlage oder der Aufgabenplanung unter Windows.
 - Einen Vite-Server braucht es im Betrieb nicht. Express liefert das gebaute Frontend aus `dist/client` aus.
 
 ### Erste Einrichtung
@@ -177,7 +177,7 @@ Album öffnen → **Teilen** → „Freigabelink aktivieren“ → Datenschutz �
 **Weg A (Installationsskript):**
 
 ```bash
-cd /opt/funkyhome-photoframe
+cd /opt/syno-photo-frame
 sudo ./deploy/update.sh
 ```
 
@@ -188,21 +188,21 @@ Das Skript sichert vorher `data/` (Einstellungen und Secrets, ohne Cache) nach `
 ### Dienst verwalten (Weg A)
 
 ```bash
-sudo systemctl status funkyhome-photoframe
-sudo systemctl restart funkyhome-photoframe
-journalctl -u funkyhome-photoframe -f
+sudo systemctl status syno-photo-frame
+sudo systemctl restart syno-photo-frame
+journalctl -u syno-photo-frame -f
 ```
 
 ### Admin-Passwort ändern
 
 Das Passwort lässt sich bewusst nicht über `/admin` ändern. Es steht in der Zeile `ADMIN_PASSWORD=…`:
 
-- **Weg A:** in **`/etc/funkyhome-photoframe.env`**. Die Datei gehört root, außer root darf nur der Dienst sie lesen.
+- **Weg A:** in **`/etc/syno-photo-frame.env`**. Die Datei gehört root, außer root darf nur der Dienst sie lesen.
 - **Weg B:** in der `.env` im Projektverzeichnis.
 
 ```bash
-sudo nano /etc/funkyhome-photoframe.env                   # Zeile ändern: ADMIN_PASSWORD=Wunsch-Kennwort
-sudo systemctl restart funkyhome-photoframe               # übernehmen
+sudo nano /etc/syno-photo-frame.env                   # Zeile ändern: ADMIN_PASSWORD=Wunsch-Kennwort
+sudo systemctl restart syno-photo-frame               # übernehmen
 ```
 
 - **Kein Rebuild, kein Update nötig.** Der Dienst liest die Datei nur beim Start, deshalb reicht ein Neustart. Das dauert ein bis zwei Sekunden, der Bilderrahmen macht danach selbst weiter.
@@ -272,7 +272,7 @@ flowchart LR
     api -->|Freigabe-API| photos
 ```
 
-Alles läuft im lokalen Netz. Ablauf: Der Dienst liest über die Freigabelinks regelmäßig die Fotoliste aus Synology Photos, alle 15 Minuten und bei Fehlern mit Backoff. Bilder und Videos holt er erst, wenn der Bilderrahmen sie anfordert, und reicht sie durch. Das Anzeigegerät spricht nur mit dem Dienst, nie direkt mit dem NAS, und das NAS wird nur über seine lokale IP angesprochen. Ins Internet geht keine Verbindung. Das Admin-Passwort liest der Dienst beim Start aus `/etc/funkyhome-photoframe.env`.
+Alles läuft im lokalen Netz. Ablauf: Der Dienst liest über die Freigabelinks regelmäßig die Fotoliste aus Synology Photos, alle 15 Minuten und bei Fehlern mit Backoff. Bilder und Videos holt er erst, wenn der Bilderrahmen sie anfordert, und reicht sie durch. Das Anzeigegerät spricht nur mit dem Dienst, nie direkt mit dem NAS, und das NAS wird nur über seine lokale IP angesprochen. Ins Internet geht keine Verbindung. Das Admin-Passwort liest der Dienst beim Start aus `/etc/syno-photo-frame.env`.
 
 Im Code:
 

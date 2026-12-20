@@ -2,8 +2,8 @@
 # Update: back up the configuration, pull the code, build, restart.
 #   sudo ./deploy/update.sh
 set -euo pipefail
-APP_DIR=/opt/funkyhome-photoframe
-SERVICE=funkyhome-photoframe
+APP_DIR=/opt/syno-photo-frame
+SERVICE=syno-photo-frame
 cd "$APP_DIR"
 
 backup="$APP_DIR/data/backup-$(date +%Y%m%d-%H%M%S).tar.gz"

@@ -1,5 +1,5 @@
 {
-  "name": "funkyhome-photoframe",
+  "name": "syno-photo-frame",
   "version": "1.0.0",
   "description": "Synology Photos shared albums as a fullscreen browser slideshow: Node.js server plus web player with admin UI, LAN only",
   "keywords": [

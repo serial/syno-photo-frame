@@ -3,9 +3,9 @@
 #   sudo ./deploy/install.sh
 set -euo pipefail
 
-APP_DIR=/opt/funkyhome-photoframe
-ENV_FILE=/etc/funkyhome-photoframe.env
-SERVICE=funkyhome-photoframe
+APP_DIR=/opt/syno-photo-frame
+ENV_FILE=/etc/syno-photo-frame.env
+SERVICE=syno-photo-frame
 
 if [[ $EUID -ne 0 ]]; then echo "Bitte mit sudo ausführen." >&2; exit 1; fi
 
@@ -31,7 +31,7 @@ sudo -u photoframe npm prune --omit=dev
 install -d -o photoframe -g photoframe -m 700 "$APP_DIR/data"
 
 if [[ ! -f $ENV_FILE ]]; then
-  install -o root -g photoframe -m 640 deploy/funkyhome-photoframe.env.example "$ENV_FILE"
+  install -o root -g photoframe -m 640 deploy/syno-photo-frame.env.example "$ENV_FILE"
   pw=$(head -c 18 /dev/urandom | base64 | tr -d '/+=' )
   sed -i "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=$pw/" "$ENV_FILE"
   echo "Admin-Passwort wurde erzeugt und in $ENV_FILE gespeichert (sudo cat $ENV_FILE)."

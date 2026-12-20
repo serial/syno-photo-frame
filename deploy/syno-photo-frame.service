@@ -1,6 +1,6 @@
 [Unit]
 Description=Syno Photo Frame
-Documentation=file:///opt/funkyhome-photoframe/README.md
+Documentation=file:///opt/syno-photo-frame/README.md
 Wants=network-online.target
 After=network-online.target
 
@@ -8,11 +8,11 @@ After=network-online.target
 Type=simple
 User=photoframe
 Group=photoframe
-WorkingDirectory=/opt/funkyhome-photoframe
+WorkingDirectory=/opt/syno-photo-frame
 Environment=NODE_ENV=production
-Environment=DATA_DIR=/opt/funkyhome-photoframe/data
-EnvironmentFile=/etc/funkyhome-photoframe.env
-ExecStart=/usr/bin/node /opt/funkyhome-photoframe/dist/server/index.js
+Environment=DATA_DIR=/opt/syno-photo-frame/data
+EnvironmentFile=/etc/syno-photo-frame.env
+ExecStart=/usr/bin/node /opt/syno-photo-frame/dist/server/index.js
 Restart=on-failure
 RestartSec=5
 # Memory cap as a safety net on the small VM (normal: ~60–90 MB)
@@ -24,7 +24,7 @@ PrivateTmp=true
 PrivateDevices=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/funkyhome-photoframe/data
+ReadWritePaths=/opt/syno-photo-frame/data
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true

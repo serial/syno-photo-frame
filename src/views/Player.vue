@@ -15,7 +15,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
       :settings="settings"
       :items="items"
       :albums="albums"
-      storage-key="funkyhome-photoframe.queue"
+      storage-key="syno-photo-frame.queue"
     >
       <template #empty>
         <p v-if="loaded" class="notice">
