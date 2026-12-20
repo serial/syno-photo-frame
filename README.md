@@ -41,7 +41,7 @@ Ein einziger Dienst auf Port 3080 liefert im Hintergrund die API und im Browser 
 
 Ein typischer Einsatz ist ein Android-Tablet an der Wand, auf dem **Fully Kiosk Browser** ein Smart-Home-Bedienfeld anzeigt. Fully hat eine Screensaver-Funktion: Wird das Tablet eine Weile nicht benutzt, ruft Fully eine frei wählbare URL auf, hier `http://<server>:3080/player`. Ohne Bedienung zeigt das Tablet dann die Fotos aus Synology Photos, bei Berührung oder Bewegung ist sofort wieder das Bedienfeld da. Die Einrichtung steht unter [Fully Kiosk](#fully-kiosk).
 
-Ergebnisse der API-Prüfung: [`docs/phase1-synology-api.md`](docs/phase1-synology-api.md)
+Ergebnisse der API-Prüfung: [`docs/phase1-synology-api.md`](docs/phase1-synology-api.md) · Änderungen je Version: [`CHANGELOG.md`](CHANGELOG.md)
 
 ---
 
