@@ -335,9 +335,10 @@ Der PhotoFrame nutzt dieselbe Web-Schnittstelle, die auch die Freigabeseite von 
 
 ## Offene Punkte und mögliche Erweiterungen
 
+**Geprüft:** Dauerbetrieb über 9 Tage im Einsatz mit Fully Kiosk auf einem Tablet, ohne Fehler oder Warnungen im Log. Der Dienst braucht dabei rund 50 MB Arbeitsspeicher. Abgelaufene Synology-Sessions erneuert er selbstständig.
+
 **Noch zu prüfen**
 
-- Dauerbetrieb und Ressourcenverbrauch über mehrere Tage
 - Autoplay mit Ton und Fortsetzen nach Neustart (`localStorage`) im Fully-Screensaver
 
 **Mögliche Erweiterungen**
