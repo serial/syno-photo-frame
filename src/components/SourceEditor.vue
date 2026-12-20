@@ -117,7 +117,7 @@ const uid = props.source.id;
     </label>
 
     <label class="field">
-      <span>Freigabepasswort <em>falls der Link geschützt ist</em></span>
+      <span>Freigabepasswort <em>falls der Link geschützt ist (noch nicht getestet)</em></span>
       <div class="inline">
         <input
           v-model="password"

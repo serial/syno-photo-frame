@@ -2,6 +2,8 @@
 
 Liest freigegebene Alben aus **Synology Photos** über ihren Freigabelink ein und spielt Fotos und Videos im Browser als Vollbild-Diashow ab, nach eigenen Einstellungen. Ein kleiner Node.js-Dienst im lokalen Netz erledigt das, ohne Cloud, ohne Kopie der Fotos und ohne Datenbank.
 
+*Unabhängiges Projekt, nicht mit Synology Inc. verbunden ([Marken](#marken)).*
+
 ## Ansicht
 
 ![Bilderrahmen: Vollbild-Diashow mit Uhrzeit, Datum und Aufnahmeort, Hochkantbild mit unscharfem Rand](docs/screenshots/player.png)
@@ -164,6 +166,8 @@ Videos sollten von Synology Photos konvertiert sein (H.264), damit jeder Browser
 
 Album öffnen → **Teilen** → „Freigabelink aktivieren“ → Datenschutz „Öffentlich: Jeder mit dem Link kann ansehen“. Den Link kopieren und in `/admin` bei einem Album einfügen.
 
+**Freigaben mit Passwort sind noch nicht getestet.** Synology kann einen Freigabelink zusätzlich mit einem Passwort schützen. In `/admin` gibt es dafür schon das Feld „Freigabepasswort“, und die Anmeldung ist eingebaut. Mit einer echten passwortgeschützten Freigabe wurde das aber noch nicht geprüft, es ist als künftige Erweiterung vorgesehen (siehe [Offene Punkte](#offene-punkte-und-mögliche-erweiterungen)). Für den Bilderrahmen den Link daher vorerst **ohne Passwort** freigeben.
+
 **Das NAS wird nur über seine lokale IP angesprochen.** In `/admin` unter Alben die **NAS-Adresse im LAN** eintragen, z. B. `192.168.1.20`, optional mit Port. Synology erzeugt Freigabelinks oft mit dem externen Namen, z. B. `http://beispiel.synology.me:5500/mo/sharing/AbCdEf`. Diesen Link einfach einfügen: Beim Testen und Speichern ersetzt der PhotoFrame den Hostnamen automatisch durch die NAS-Adresse und speichert nur die IP-Variante. Hostnamen werden nie aufgelöst. So bleibt der Verkehr im LAN, auch wenn der Router den externen Namen intern nicht zurückleitet (kein NAT-Loopback) oder der Port nach außen gar nicht freigegeben ist.
 
 **Mehrere Alben.** In `/admin` unter Alben lassen sich mit „Weiteres Album hinzufügen“ bis zu 20 Freigabelinks ergänzen. Jedes Album hat einen eigenen Test, ein eigenes Freigabepasswort und einen Schalter „Wird gezeigt / Pausiert“. Liegt ein Foto in mehreren Alben, zeigt der Bilderrahmen es nur einmal; es zählt das oberste Album.
@@ -300,6 +304,8 @@ Synology Photos ──(Freigabe-API)──▶ Node.js-Prozess (Express)
 - Zugriff standardmäßig nur aus privaten Netzen. Security-Header (CSP, nosniff), systemd-Härtung.
 - HTTPS ist optional über einen Reverse-Proxy wie Apache oder nginx möglich (`TRUST_PROXY=loopback`). Dann ist das Admin-Cookie automatisch `Secure`.
 
+Sicherheitslücken bitte vertraulich melden, nicht als öffentliches Issue. Wie das geht, steht in [`SECURITY.md`](SECURITY.md).
+
 ---
 
 ## Entwicklung
@@ -336,16 +342,18 @@ Der PhotoFrame nutzt dieselbe Web-Schnittstelle, die auch die Freigabeseite von 
 
 **Mögliche Erweiterungen**
 
-- **Passwortgeschützte Album-Freigaben:** In Synology lässt sich ein Freigabelink zusätzlich mit Passwort schützen. Feld und Anmeldung (`SYNO.Core.Sharing.Login`) sind im PhotoFrame schon vorgesehen, das Passwort wird getrennt in `data/secrets.json` gespeichert. Mit einer echten passwortgeschützten Freigabe getestet ist das aber noch nicht.
+- **Passwortgeschützte Album-Freigaben (vorbereitet, noch nicht getestet):** In Synology lässt sich ein Freigabelink zusätzlich mit Passwort schützen. Feld und Anmeldung (`SYNO.Core.Sharing.Login`) sind im PhotoFrame schon eingebaut, das Passwort wird getrennt in `data/secrets.json` gespeichert. Mit einer echten passwortgeschützten Freigabe ist das aber noch nicht geprüft. Bis dahin gilt die Funktion als nicht unterstützt. Rückmeldungen, ob es klappt, sind willkommen.
 - **Einstellungen sichern und wiederherstellen:** In `/admin` die Konfiguration als Datei herunterladen und wieder einspielen, z. B. vor einem Umzug auf einen anderen Server. Freigabepasswörter wären in der Sicherung nur auf Wunsch enthalten. Heute legt `deploy/update.sh` vor jedem Update automatisch eine Sicherung von `data/` an (`data/backup-*.tar.gz`, die letzten fünf). Einspielen geht dann nur von Hand mit `tar -xzf`.
-- **Zugriff mit DSM-Benutzer statt Freigabelink:** Ermöglicht auch private, nicht freigegebene Alben und Ordner. Dafür bräuchte der Dienst eigene Synology-Zugangsdaten, deshalb ist das bewusst zurückgestellt.
-- Weitere Ideen aus der Spezifikation (Abschnitt 21): zeitabhängige und saisonale Playlists, Wetter und Familienkalender als Einblendung, Anbindung an ioBroker, Node-RED oder MQTT, Steuerung über die Fully-REST-API, mehrere Bilderrahmen mit eigenen Geräteprofilen, Installation als PWA.
 
 ## Lizenz
 
 [MIT](LICENSE): Nutzung, Änderung und Weitergabe sind frei, auch kommerziell, solange der Lizenz- und Copyright-Hinweis erhalten bleibt. Es gibt keine Gewährleistung.
 
 Der Code ist eine Eigenentwicklung. Funktionsumfang und Ideen sind von bestehenden Open-Source-Projekten rund um Synology Photos inspiriert. Code wurde daraus nicht übernommen, die Synology-Anbindung wurde direkt an einem echten NAS ermittelt.
+
+### Marken
+
+Syno Photo Frame ist ein unabhängiges Open-Source-Projekt und kein offizielles Produkt von Synology. Es steht in keiner Verbindung zu Synology Inc. und wird von Synology weder unterstützt noch geprüft. Synology, DSM und Synology Photos sind Marken der Synology Inc. Die Namen werden hier nur verwendet, um zu beschreiben, womit das Projekt zusammenarbeitet.
 
 ### Entstehung mit KI-Unterstützung
 
