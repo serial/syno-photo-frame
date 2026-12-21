@@ -655,6 +655,12 @@ function formatUptime(s: number) {
               <input v-model="draft.cache.mediaEnabled" type="checkbox" />
               <span>Fotos zusätzlich auf diesem Server zwischenspeichern</span>
             </label>
+            <p class="intro nested">
+              Das Album wird nicht im Voraus kopiert. Gespeichert wird nur eine verkleinerte Fassung der Fotos, die ein
+              Bilderrahmen abruft, bis zur eingestellten Größe. Danach weichen die am längsten nicht gezeigten Fotos.
+              Originale und Videos bleiben auf dem NAS. Das entlastet das NAS, und bereits gespeicherte Fotos laufen
+              weiter, wenn es kurz weg ist.
+            </p>
             <div v-if="draft.cache.mediaEnabled" class="field nested">
               <label class="unit">
                 Höchstens

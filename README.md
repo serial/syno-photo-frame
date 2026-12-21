@@ -1,6 +1,6 @@
 # Syno Photo Frame – Synology Photos als Diashow im Browser
 
-Liest freigegebene Alben aus **Synology Photos** über ihren Freigabelink ein und spielt Fotos und Videos im Browser als Vollbild-Diashow ab, nach eigenen Einstellungen. Ein kleiner Node.js-Dienst im lokalen Netz erledigt das, ohne Cloud, ohne Kopie der Fotos und ohne Datenbank.
+Liest freigegebene Alben aus **Synology Photos** über ihren Freigabelink ein und spielt Fotos und Videos im Browser als Vollbild-Diashow ab, nach eigenen Einstellungen. Ein kleiner Node.js-Dienst im lokalen Netz erledigt das, ohne Cloud, ohne Kopie des Albums und ohne Datenbank.
 
 *Unabhängiges Projekt, nicht mit Synology Inc. verbunden ([Marken](#marken)).*
 
@@ -237,6 +237,24 @@ sudo systemctl restart syno-photo-frame               # übernehmen
 | Freigabepasswörter, Session-Secret | `data/secrets.json` (chmod 600, nie über die API sichtbar) |
 | Fotoliste (Metadaten-Cache), optional Bild-Cache | `data/cache/` |
 
+### Fotos zwischenspeichern
+
+Unter „Aktualisierung und Speicher“ gibt es die Option **„Fotos zusätzlich auf diesem Server zwischenspeichern“**. Sie ist standardmäßig aus.
+
+**Werden dadurch alle Bilder kopiert?** Nein, jedenfalls nicht im Voraus und nie die Originale. Gespeichert wird ein Foto erst, wenn ein Bilderrahmen oder die Vorschau es abruft. Läuft die Diashow lange genug und reicht der Platz, liegt irgendwann von jedem gezeigten Foto eine verkleinerte Fassung auf dem Server.
+
+| | Ohne Option (Standard) | Mit Option |
+|---|---|---|
+| Fotos | Kommen vom NAS und werden nur durchgereicht | Beim ersten Abruf vom NAS, danach vom Server |
+| Auf dem Server gespeichert | Keine Fotos | Verkleinerte JPEG-Fassungen von Synology in `data/cache/media/`, nicht die Originale |
+| Videos | Immer direkt vom NAS | Immer direkt vom NAS |
+| NAS kurz nicht erreichbar | Es laufen nur Fotos, die der Browser noch gespeichert hat | Bereits gespeicherte Fotos laufen weiter, wenn auch die Fotoliste lokal gemerkt wird (Standard) |
+
+- **Größe:** Standardmäßig höchstens 512 MB, einstellbar von 16 MB bis 20 GB. Ist die Grenze erreicht, löscht der Dienst die am längsten nicht abgerufenen Fotos.
+- **Sinnvoll,** wenn das NAS in den Ruhezustand gehen oder entlastet werden soll oder mehrere Bilderrahmen dieselben Fotos zeigen.
+- **Entfernte Fotos:** Was aus dem Album verschwindet, zeigt der Bilderrahmen nach der nächsten Aktualisierung nicht mehr. Die gespeicherte Datei bleibt aber liegen, bis sie verdrängt oder der Cache geleert wird.
+- **Ausschalten** löscht nichts. Dafür gibt es in `/admin` den Knopf „Bild-Cache leeren“.
+
 Wichtige Umgebungsvariablen:
 
 | Variable | Standard | Bedeutung |
@@ -320,7 +338,7 @@ npm run dev               # Backend :3080 + Vite :5173 (mit API-Proxy)
 | Befehl | Zweck |
 |---|---|
 | `npm run test:synology -- <link>` | Machbarkeitsprüfung gegen ein echtes Album (Phase 1) |
-| `npm run demo` | Demo ohne NAS und ohne echte Fotos unter `http://localhost:3090` (Passwort `demo`), z. B. für Screenshots |
+| `npm run demo` | Demo ohne NAS und ohne echte Fotos unter `http://localhost:3090` (Passwort `demo`), z. B. für Screenshots. Hochkant, Querformat, Quadrat und Panorama wechseln sich ab, damit der unscharfe Rand gut zu sehen ist |
 | `npm test` | Unit- und Integrationstests (mit nachgebauter Synology-Freigabe) |
 | `npm run typecheck` | TypeScript für Server und Client |
 | `npm run build` | `dist/server` und `dist/client` |

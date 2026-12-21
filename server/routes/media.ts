@@ -77,7 +77,9 @@ export function mediaRoutes(ctx: AppContext): Router {
     if (cacheCfg.mediaEnabled) {
       // Images are small (≤ ~1 MB): buffer, cache, send.
       const buf = Buffer.from(await upstream.arrayBuffer());
-      await ctx.cache.putMedia(cacheKey, buf, cacheCfg.maxSizeMb).catch(() => {});
+      // Cache hits are always served as JPEG, so store nothing else.
+      const isJpeg = buf[0] === 0xff && buf[1] === 0xd8;
+      if (isJpeg) await ctx.cache.putMedia(cacheKey, buf, cacheCfg.maxSizeMb).catch(() => {});
       res.setHeader('Content-Length', buf.length);
       res.end(buf);
       return;

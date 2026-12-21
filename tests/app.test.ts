@@ -303,6 +303,22 @@ describe('App', () => {
     expect(cleared.removed).toBe(1);
   });
 
+  it('reicht andere Bildformate durch, statt sie als JPEG zu speichern', async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    fake.thumbnail = { type: 'image/png', data: png };
+    try {
+      for (let i = 0; i < 2; i++) {
+        const res = await fetch(`${env.base}/api/media/default-102`);
+        expect(res.headers.get('content-type')).toContain('image/png');
+        expect(Buffer.from(await res.arrayBuffer())).toEqual(png);
+      }
+      const status = await (await req('/api/status')).json();
+      expect(status.cache.files).toBe(0);
+    } finally {
+      fake.thumbnail = undefined;
+    }
+  });
+
   it('weist Clients außerhalb der erlaubten Netze ab', async () => {
     const restricted = await setup(fs.mkdtempSync(path.join(os.tmpdir(), 'photoframe-net-')), ['10.99.0.0/16']);
     expect((await fetch(`${restricted.base}/api/health`)).status).toBe(403);

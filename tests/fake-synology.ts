@@ -23,6 +23,8 @@ export interface FakeSynology {
   items2: any[];
   shareUrl2: string;
   down: boolean;
+  /** Replaces the default JPEG thumbnail. */
+  thumbnail?: { type: string; data: Buffer };
 }
 
 const json = (res: http.ServerResponse, body: unknown) => {
@@ -140,8 +142,9 @@ export async function startFakeSynology(): Promise<FakeSynology> {
       return json(res, { success: true, data: { list: albumItems.slice(offset, offset + limit) } });
     }
     if (api === 'SYNO.Foto.Thumbnail') {
-      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': JPEG.length });
-      res.end(JPEG);
+      const { type, data } = state.thumbnail ?? { type: 'image/jpeg', data: JPEG };
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': data.length });
+      res.end(data);
       return;
     }
     if (api === 'SYNO.Foto.Streaming') {
