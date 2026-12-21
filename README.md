@@ -19,6 +19,28 @@ Ein kurzer Rundgang im Video, erst der Bilderrahmen mit Hoch- und Querformat, da
 
 https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 
+## Inhalt
+
+- [Funktionen](#funktionen)
+- [Was die Installation bereitstellt](#was-die-installation-bereitstellt)
+- [Installation](#installation)
+  - [Weg A: Installationsskript](#weg-a-installationsskript)
+  - [Weg B: Manuell](#weg-b-manuell)
+  - [Erste Einrichtung](#erste-einrichtung)
+- [Alben in Synology Photos vorbereiten](#alben-in-synology-photos-vorbereiten)
+- [Betrieb](#betrieb)
+  - [Update](#update)
+  - [Admin-Passwort ändern](#admin-passwort-ändern)
+- [Fully Kiosk](#fully-kiosk)
+- [Konfiguration](#konfiguration)
+  - [Fotos zwischenspeichern](#fotos-zwischenspeichern)
+- [Architektur](#architektur)
+  - [Sicherheit](#sicherheit)
+- [Entwicklung](#entwicklung)
+- [Herkunft der Synology-Schnittstelle](#herkunft-der-synology-schnittstelle)
+- [Offene Punkte und mögliche Erweiterungen](#offene-punkte-und-mögliche-erweiterungen)
+- [Lizenz](#lizenz)
+
 ## Funktionen
 
 - **Alben über den Freigabelink:** Link aus Synology Photos einfügen, fertig. Neue Fotos im Album erscheinen automatisch, entfernte verschwinden.
