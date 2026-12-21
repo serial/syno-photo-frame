@@ -2,6 +2,10 @@
 
 Versionen nach [Semantic Versioning](https://semver.org/lang/de/): Die mittlere Stelle steigt bei neuen Funktionen, die letzte bei Fehlerkorrekturen. Die installierte Version steht in `/admin` unter System.
 
+## 1.2.1 – 21.12.2026
+
+- **Update-Skript:** `deploy/update.sh` brach mit „tar: .: Datei hat sich beim Lesen geändert“ ab, weil die Sicherung im Ordner entstand, den sie gerade einpackt. Das Archiv entsteht jetzt außerhalb von `data/` und wird danach dorthin verschoben.
+
 ## 1.2.0 – 21.12.2026
 
 - **Bild-Cache erklärt:** Administration und README beschreiben, was „Fotos zusätzlich auf diesem Server zwischenspeichern“ speichert und was nicht.

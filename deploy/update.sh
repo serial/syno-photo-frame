@@ -7,8 +7,21 @@ SERVICE=syno-photo-frame
 cd "$APP_DIR"
 
 backup="$APP_DIR/data/backup-$(date +%Y%m%d-%H%M%S).tar.gz"
-tar -czf "$backup" -C "$APP_DIR/data" --exclude='cache' --exclude='backup-*' . 
+# Write the archive outside data/ first: tar aborts with "file changed as we read it"
+# if the archive grows inside the folder it is reading.
+tmp=$(mktemp /tmp/syno-photo-frame-backup.XXXXXX)
+rc=0
+tar -czf "$tmp" -C "$APP_DIR/data" --exclude='cache' --exclude='backup-*' --exclude='*.tmp' . || rc=$?
+# Exit code 1 only means a file changed while reading, e.g. settings saved at that moment.
+# The service writes atomically, so the archive is still usable.
+if [ "$rc" -gt 1 ]; then
+  rm -f "$tmp"
+  echo "Sicherung fehlgeschlagen (tar Code $rc), Update abgebrochen." >&2
+  exit 1
+fi
+mv "$tmp" "$backup"
 chown photoframe:photoframe "$backup"
+chmod 600 "$backup"
 echo "Konfiguration gesichert: $backup"
 # Keep only the last 5 backups
 ls -1t "$APP_DIR"/data/backup-*.tar.gz 2>/dev/null | tail -n +6 | xargs -r rm --
