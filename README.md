@@ -4,6 +4,19 @@ Liest freigegebene Alben aus **Synology Photos** über ihren Freigabelink ein un
 
 *Unabhängiges Projekt, nicht mit Synology Inc. verbunden ([Marken](#marken)).*
 
+## Die Idee: vom Handy an die Wand, ohne Zwischenschritt
+
+Wer ein Synology-NAS hat, sichert seine Handyfotos meist schon mit der App **Synology Photos**. Die Fotos landen automatisch auf dem NAS, im eigenen Netz und ohne Cloud-Abo. Syno Photo Frame setzt genau dort an und macht daraus einen digitalen Bilderrahmen, ohne dass jemand Fotos kopieren, exportieren oder hochladen muss:
+
+1. **Fotografieren.** Die Synology-Photos-App sichert neue Fotos vom Handy automatisch aufs NAS.
+2. **Ins Album bringen.** Entweder Fotos von Hand einem Album hinzufügen, oder ein bedingtes Album mit Ordnerfilter füllt sich ganz von selbst ([Zwei Albumarten](#zwei-albumarten)).
+3. **Einmal freigeben.** Für das Album einen Freigabelink anlegen und ihn einmal in `/admin` einfügen.
+4. **Fertig.** Der Bilderrahmen holt sich neue Fotos selbst, alle 15 Minuten oder auf Knopfdruck. Was aus dem Album fliegt, verschwindet auch vom Rahmen.
+
+Damit bleibt die Pflege da, wo sie ohnehin passiert: in Synology Photos. Der Rahmen bekommt nur einen Lesezugriff auf das freigegebene Album, keinen DSM-Benutzer und keinen Zugriff auf andere Ordner. Mehrere Haushaltsmitglieder können in dasselbe Album sammeln, und wer mehrere Alben freigibt, mischt sie in einer Diashow.
+
+**BeeStation:** Die BeeStation stammt ebenfalls von Synology und hat mit BeePhotos eine eigene Fotoverwaltung mit Freigabelinks. Ob diese Links dieselbe Schnittstelle nutzen und mit dem Bilderrahmen funktionieren, ist noch nicht geprüft (siehe [Mögliche Erweiterungen](#offene-punkte-und-mögliche-erweiterungen)).
+
 ## Ansicht
 
 ![Bilderrahmen: Vollbild-Diashow mit Uhrzeit, Datum und Aufnahmeort, Hochkantbild mit unscharfem Rand](docs/screenshots/player.png)
@@ -21,6 +34,7 @@ https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 
 ## Inhalt
 
+- [Die Idee](#die-idee-vom-handy-an-die-wand-ohne-zwischenschritt)
 - [Funktionen](#funktionen)
 - [Was die Installation bereitstellt](#was-die-installation-bereitstellt)
 - [Installation](#installation)
@@ -389,6 +403,7 @@ Der PhotoFrame nutzt dieselbe Web-Schnittstelle, die auch die Freigabeseite von 
 **Mögliche Erweiterungen**
 
 - **Passwortgeschützte Album-Freigaben (vorbereitet, noch nicht getestet):** In Synology lässt sich ein Freigabelink zusätzlich mit Passwort schützen. Feld und Anmeldung (`SYNO.Core.Sharing.Login`) sind im PhotoFrame schon eingebaut, das Passwort wird getrennt in `data/secrets.json` gespeichert. Mit einer echten passwortgeschützten Freigabe ist das aber noch nicht geprüft. Bis dahin gilt die Funktion als nicht unterstützt. Rückmeldungen, ob es klappt, sind willkommen.
+- **BeeStation mit BeePhotos (ungeprüft):** Die BeeStation von Synology verwaltet Fotos mit BeePhotos statt Synology Photos, kennt aber ebenfalls Freigabelinks für Alben. Läuft dahinter dieselbe Freigabe-Schnittstelle wie bei Synology Photos, könnte der Bilderrahmen solche Alben ohne große Änderungen anzeigen. Das muss mit einem echten Gerät geprüft werden. Rückmeldungen von BeeStation-Besitzern sind willkommen.
 - **Mehr Darstellungsformate:** Für die Uhrzeit das 12-Stunden-Format, eine wählbare Größe (klein, mittel, groß), eine Analoguhr und eine frei wählbare Ecke. Für die Fotos ein Passepartout, also ein heller Rand um das Bild wie bei einem gerahmten Abzug. Ausblenden lässt sich die Uhrzeit schon heute, unter Einblendungen mit dem Haken „Uhrzeit“.
 - **Einstellungen sichern und wiederherstellen:** In `/admin` die Konfiguration als Datei herunterladen und wieder einspielen, z. B. vor einem Umzug auf einen anderen Server. Freigabepasswörter wären in der Sicherung nur auf Wunsch enthalten. Heute legt `deploy/update.sh` vor jedem Update automatisch eine Sicherung von `data/` an (`data/backup-*.tar.gz`, die letzten fünf). Einspielen geht dann nur von Hand mit `tar -xzf`.
 
