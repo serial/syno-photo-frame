@@ -5,3 +5,6 @@ data/*
 .env
 *.log
 .idea/
+
+# Demo-Videos, werden als GitHub-Anhang eingebunden statt eingecheckt
+docs/videos/
