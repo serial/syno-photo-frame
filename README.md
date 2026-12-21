@@ -15,6 +15,10 @@ Liest freigegebene Alben aus **Synology Photos** über ihren Freigabelink ein un
 
 Oben der Bilderrahmen unter `/player`, darunter die Administration unter `/admin` mit Alben, Wiedergabe und Übergängen. Die Aufnahmen stammen aus dem Demo-Modus (`npm run demo`) und zeigen erzeugte Grafiken statt Fotos.
 
+Ein kurzer Rundgang im Video, erst der Bilderrahmen mit Hoch- und Querformat, dann die Administration:
+
+https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
+
 ## Funktionen
 
 - **Alben über den Freigabelink:** Link aus Synology Photos einfügen, fertig. Neue Fotos im Album erscheinen automatisch, entfernte verschwinden.
@@ -363,6 +367,7 @@ Der PhotoFrame nutzt dieselbe Web-Schnittstelle, die auch die Freigabeseite von 
 **Mögliche Erweiterungen**
 
 - **Passwortgeschützte Album-Freigaben (vorbereitet, noch nicht getestet):** In Synology lässt sich ein Freigabelink zusätzlich mit Passwort schützen. Feld und Anmeldung (`SYNO.Core.Sharing.Login`) sind im PhotoFrame schon eingebaut, das Passwort wird getrennt in `data/secrets.json` gespeichert. Mit einer echten passwortgeschützten Freigabe ist das aber noch nicht geprüft. Bis dahin gilt die Funktion als nicht unterstützt. Rückmeldungen, ob es klappt, sind willkommen.
+- **Mehr Darstellungsformate:** Für die Uhrzeit das 12-Stunden-Format, eine wählbare Größe (klein, mittel, groß), eine Analoguhr und eine frei wählbare Ecke. Für die Fotos ein Passepartout, also ein heller Rand um das Bild wie bei einem gerahmten Abzug. Ausblenden lässt sich die Uhrzeit schon heute, unter Einblendungen mit dem Haken „Uhrzeit“.
 - **Einstellungen sichern und wiederherstellen:** In `/admin` die Konfiguration als Datei herunterladen und wieder einspielen, z. B. vor einem Umzug auf einen anderen Server. Freigabepasswörter wären in der Sicherung nur auf Wunsch enthalten. Heute legt `deploy/update.sh` vor jedem Update automatisch eine Sicherung von `data/` an (`data/backup-*.tar.gz`, die letzten fünf). Einspielen geht dann nur von Hand mit `tar -xzf`.
 
 ## Lizenz

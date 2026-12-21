@@ -2,10 +2,11 @@
 
 Versionen nach [Semantic Versioning](https://semver.org/lang/de/): Die mittlere Stelle steigt bei neuen Funktionen, die letzte bei Fehlerkorrekturen. Die installierte Version steht in `/admin` unter System.
 
-## Unveröffentlicht
+## 1.2.0 – 21.12.2026
 
 - **Bild-Cache erklärt:** Administration und README beschreiben, was „Fotos zusätzlich auf diesem Server zwischenspeichern“ speichert und was nicht.
 - **Bild-Cache nur für JPEG:** Andere Bildformate werden durchgereicht statt gespeichert, weil der Cache alles als JPEG ausliefert.
+- **Video in der README:** Ein kurzer Rundgang durch Bilderrahmen und Administration.
 - **Demo-Modus:** Neue Motive in wechselnden Formaten zeigen, wie Hochkant- und Querformatfotos dargestellt werden. Die Screenshots in der README sind damit neu aufgenommen.
 
 ## 1.1.0 – 21.12.2026

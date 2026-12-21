@@ -1,6 +1,6 @@
 {
   "name": "syno-photo-frame",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Synology Photos shared albums as a fullscreen browser slideshow: Node.js server plus web player with admin UI, LAN only",
   "keywords": [
     "synology",
