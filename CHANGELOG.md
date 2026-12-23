@@ -2,6 +2,11 @@
 
 Versionen nach [Semantic Versioning](https://semver.org/lang/de/): Die mittlere Stelle steigt bei neuen Funktionen, die letzte bei Fehlerkorrekturen. Die installierte Version steht in `/admin` unter System.
 
+## Unveröffentlicht
+
+- **Sehr große Alben:** Ab etwa 125.000 Fotos brach das Einlesen mit „Maximum call stack size exceeded“ ab. Behoben.
+- **Fotoliste komprimiert:** Der Server schickt die Fotoliste mit gzip an den Bilderrahmen. Das hilft Tablets mit schwachem WLAN bei großen Alben.
+
 ## 1.4.0 – 23.12.2026
 
 - **Layouts für die Einblendungen:** Neben der bisherigen Anordnung („Dezent“) gibt es „Große Uhr“, „Mittig“ und „Infoleiste“, mit Symbolen für Aufnahmedatum, Ort, Album und Dateiname. Auswahl in `/admin` unter Einblendungen, bestehende Installationen behalten „Dezent“.

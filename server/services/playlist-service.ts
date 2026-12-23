@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import type {
   ConnectionTestResult,
   PlaylistResponse,
@@ -28,6 +30,7 @@ interface SourceState {
 }
 
 const TICK_MS = 30_000;
+const gzipAsync = promisify(gzip);
 
 function fingerprint(...parts: (string | undefined)[]): string {
   return crypto.createHash('sha256').update(parts.map((p) => p ?? '').join('\u0000')).digest('hex').slice(0, 16);
@@ -38,6 +41,8 @@ export class PlaylistService {
   private index = new Map<string, { state: SourceState; item: SourceItem }>();
   private version = '';
   private generatedAt = new Date().toISOString();
+  /** Compressed list, built on first request and dropped when the index changes. */
+  private gzipped: Promise<Buffer> | null = null;
   private timer: NodeJS.Timeout | null = null;
 
   constructor(
@@ -133,6 +138,7 @@ export class PlaylistService {
 
   private rebuildIndex() {
     this.index.clear();
+    this.gzipped = null;
     const ids: string[] = [];
     // The same photo can be in several albums (Synology IDs are unique per NAS).
     // Show it only once: the first album in the list wins.
@@ -153,7 +159,8 @@ export class PlaylistService {
         ids.push(`${item.media.id}:${item.syno.cacheKey}`);
       }
     }
-    const version = fingerprint(...ids);
+    // Joined, not spread: more than ~125,000 arguments overflow the call stack
+    const version = fingerprint(ids.join('\u0000'));
     if (version !== this.version) {
       this.version = version;
       this.generatedAt = new Date().toISOString();
@@ -257,6 +264,12 @@ export class PlaylistService {
       items: [...this.index.values()].map((e) => e.item.media),
       albums,
     };
+  }
+
+  /** The playlist as gzipped JSON. Frames asking at the same time share one compression. */
+  getGzippedPlaylist(): Promise<Buffer> {
+    this.gzipped ??= gzipAsync(JSON.stringify(this.getPlaylist()));
+    return this.gzipped;
   }
 
   find(mediaId: string): { item: SourceItem; client: SynologyShareClient } | null {

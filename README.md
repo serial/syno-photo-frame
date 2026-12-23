@@ -47,6 +47,7 @@ https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 - [Alben in Synology Photos vorbereiten](#alben-in-synology-photos-vorbereiten)
 - [Betrieb](#betrieb)
   - [Update](#update)
+  - [Große Alben und Arbeitsspeicher](#große-alben-und-arbeitsspeicher)
   - [Admin-Passwort ändern](#admin-passwort-ändern)
 - [Fully Kiosk](#fully-kiosk)
 - [Konfiguration](#konfiguration)
@@ -77,6 +78,15 @@ https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 Die wichtigsten Änderungen je Version, zum Aufklappen. Alle Einzelheiten stehen in [`CHANGELOG.md`](CHANGELOG.md). Die installierte Version zeigt `/admin` unter System.
 
 <details open>
+<summary><strong>Unveröffentlicht</strong> – Große Alben</summary>
+
+- Mehr als etwa 125.000 Fotos lassen das Einlesen nicht mehr abbrechen
+- Die Fotoliste geht komprimiert an den Bilderrahmen, das hilft bei schwachem WLAN
+- Richtwerte zu [großen Alben und Arbeitsspeicher](#große-alben-und-arbeitsspeicher)
+
+</details>
+
+<details>
 <summary><strong>1.4.0</strong> – Neue Layouts (23.12.2026)</summary>
 
 - Drei neue [Layouts für die Einblendungen](#layouts-der-einblendungen): Große Uhr, Mittig und Infoleiste
@@ -304,6 +314,27 @@ sudo systemctl status syno-photo-frame
 sudo systemctl restart syno-photo-frame
 journalctl -u syno-photo-frame -f
 ```
+
+### Große Alben und Arbeitsspeicher
+
+Es zählt die Summe aller aktiven Alben. Gemessen mit simuliertem NAS auf einem schnellen Windows-PC, also als Richtwert:
+
+| Fotos | Arbeitsspeicher (Spitze) | Fotoliste an den Bilderrahmen (gzip) |
+|---|---|---|
+| 10.000 | ca. 105 MB | 0,2 MB |
+| 50.000 | ca. 300 MB | 0,8 MB |
+| 100.000 | ca. 525 MB | 1,6 MB |
+| 200.000 | ca. 900 MB | 3,3 MB |
+
+- **Speichergrenze bei Weg A:** Der systemd-Dienst darf höchstens 300 MB belegen (`MemoryMax=300M`). Ab etwa 50.000 Fotos wird das knapp, und Linux kann den Dienst dann beenden. Bei so großen Alben die Grenze mit `sudo systemctl edit syno-photo-frame` anheben, danach den Dienst neu starten. Die Einstellung bleibt bei Updates erhalten:
+
+  ```ini
+  [Service]
+  MemoryMax=1G
+  ```
+
+- **Mehrere Bilderrahmen:** Im selben Test lieferte der Dienst rund 25 Bilder pro Sekunde, bei angenommenen 150 ms Antwortzeit des NAS. 20 gleichzeitige Videos mit je 17 Mbit/s liefen ohne Fehler.
+- **Nicht gemessen:** das Tempo eines echten NAS mit so großen Alben, ein Raspberry Pi als Server, ältere Tablets sowie Videos in HEVC oder 4K.
 
 ### Admin-Passwort ändern
 
