@@ -1,0 +1,26 @@
+version: 2
+updates:
+  # npm: one bundled pull request per month, major versions are upgraded by hand.
+  # Security updates are not affected by this and arrive immediately.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    commit-message:
+      prefix: Pakete
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: Workflow

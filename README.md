@@ -387,6 +387,8 @@ npm run dev               # Backend :3080 + Vite :5173 (mit API-Proxy)
 | `npm run typecheck` | TypeScript für Server und Client |
 | `npm run build` | `dist/server` und `dist/client` |
 
+Dependabot schlägt einmal im Monat gebündelte Paket-Updates als Pull Request vor, Sicherheitsupdates sofort. Große Versionssprünge bei npm-Paketen macht der Maintainer von Hand.
+
 ## Herkunft der Synology-Schnittstelle
 
 Der PhotoFrame nutzt dieselbe Web-Schnittstelle, die auch die Freigabeseite von Synology Photos im Browser verwendet: `webapi/entry.cgi` mit den Bereichen `SYNO.Foto.Browse.*`, `SYNO.Foto.Thumbnail` und `SYNO.Foto.Streaming`.
