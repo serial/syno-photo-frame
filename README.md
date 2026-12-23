@@ -2,6 +2,8 @@
 
 Liest freigegebene Alben aus **Synology Photos** über ihren Freigabelink ein und spielt Fotos und Videos im Browser als Vollbild-Diashow ab, nach eigenen Einstellungen. Ein kleiner Node.js-Dienst im lokalen Netz erledigt das, ohne Cloud, ohne Kopie des Albums und ohne Datenbank.
 
+**Warum es das gibt:** Öffnet man einen Freigabelink von Synology Photos im Browser, gibt es dort zwar auch eine Diashow. Sie startet aber erst auf Knopfdruck, und Tempo, Übergänge und Ähnliches lassen sich nicht einstellen. Für einen Bilderrahmen, der von selbst läuft, reicht das nicht. Nur deshalb ist dieses Projekt entstanden.
+
 *Unabhängiges Projekt, nicht mit Synology Inc. verbunden ([Marken](#marken)).*
 
 ## Die Idee: vom Handy an die Wand, ohne Zwischenschritt
