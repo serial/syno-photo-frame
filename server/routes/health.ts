@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { StatusResponse } from '../../shared/types.js';
 import type { AppContext } from '../context.js';
+import { frameTimeZone } from '../services/time-zone.js';
 import { log } from '../services/logger.js';
 
 export function healthRoutes(ctx: AppContext): Router {
@@ -25,6 +26,8 @@ export function healthRoutes(ctx: AppContext): Router {
       cache: { mediaEnabled: cacheCfg.mediaEnabled, maxSizeMb: cacheCfg.maxSizeMb, ...stats },
       memoryRssMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
       recentErrors: log.recentErrors(),
+      serverNow: Date.now(),
+      timeZone: frameTimeZone(),
       adminConfigured: ctx.auth.configured,
     };
     res.json(body);

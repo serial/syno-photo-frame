@@ -64,7 +64,7 @@ export interface SourceConfig {
 /** Optional quiet hours: the player pauses and shows a black screen. */
 export interface NightSettings {
   enabled: boolean;
-  /** Local time of the display device, HH:MM. */
+  /** HH:MM, see ServerClock for the time zone. */
   start: string;
   end: string;
   /** Show a dimmed clock instead of a fully black screen. */
@@ -134,6 +134,19 @@ export interface PlayerSettings {
   revision: string;
 }
 
+/** Server clock, sent along so that the frame shows the same time as the server. */
+export interface ServerClock {
+  /** Epoch ms. */
+  serverNow: number;
+  /** IANA zone; null = server runs on UTC, use the zone of the display device. */
+  timeZone: string | null;
+}
+
+export interface PlayerSettingsResponse extends PlayerSettings, ServerClock {
+  /** App version; the player reloads itself when it changes. */
+  version: string;
+}
+
 /** Quelle, wie sie die Administration sieht. */
 export interface AdminSourceConfig extends SourceConfig {
   hasPassword: boolean;
@@ -175,7 +188,7 @@ export interface ErrorEntry {
   message: string;
 }
 
-export interface StatusResponse {
+export interface StatusResponse extends ServerClock {
   status: 'ok' | 'degraded';
   version: string;
   uptimeSeconds: number;

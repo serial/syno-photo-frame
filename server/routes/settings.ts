@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import type { AdminSettingsUpdate } from '../../shared/types.js';
+import type { AdminSettingsUpdate, PlayerSettingsResponse } from '../../shared/types.js';
 import type { AppContext } from '../context.js';
+import { frameTimeZone } from '../services/time-zone.js';
 
 export function settingsRoutes(ctx: AppContext): Router {
   const router = Router();
@@ -8,7 +9,13 @@ export function settingsRoutes(ctx: AppContext): Router {
   // Public: what the player needs. No share links, no secrets.
   router.get('/api/settings', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.json(ctx.settings.getPlayerSettings());
+    const body: PlayerSettingsResponse = {
+      ...ctx.settings.getPlayerSettings(),
+      version: ctx.version,
+      serverNow: Date.now(),
+      timeZone: frameTimeZone(),
+    };
+    res.json(body);
   });
 
   router.post('/api/admin/login', (req, res) => ctx.auth.login(req, res));

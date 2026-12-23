@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useServerClock } from '../composables/useServerClock';
 
 const props = defineProps<{ now: Date; clock: boolean }>();
 
-const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
-const time = computed(() => timeFmt.format(props.now));
+const { timeFormat } = useServerClock();
+const time = computed(() => timeFormat.value.format(props.now));
 
 // Move the clock a little every minute, against burn-in
 const position = computed(() => {
-  const m = props.now.getHours() * 60 + props.now.getMinutes();
+  const m = Math.floor(props.now.getTime() / 60_000);
   return { left: `${50 + Math.sin(m * 0.7) * 12}%`, top: `${50 + Math.cos(m * 0.45) * 18}%` };
 });
 </script>

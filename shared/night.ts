@@ -7,10 +7,17 @@ function minutes(time: string): number {
   return h * 60 + m;
 }
 
-/** Is the night mode active at this local time? The end is exclusive, ranges may cross midnight. */
-export function isNight(night: NightSettings, date: Date): boolean {
+/** Minutes since midnight, in the given zone or the local one. */
+function minuteOfDay(date: Date, timeZone?: string): number {
+  if (!timeZone) return date.getHours() * 60 + date.getMinutes();
+  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone });
+  return minutes(time.format(date));
+}
+
+/** Is the night mode active at this time? The end is exclusive, ranges may cross midnight. */
+export function isNight(night: NightSettings, date: Date, timeZone?: string): boolean {
   if (!night.enabled) return false;
-  const now = date.getHours() * 60 + date.getMinutes();
+  const now = minuteOfDay(date, timeZone);
   const start = minutes(night.start);
   const end = minutes(night.end);
   return start <= end ? now >= start && now < end : now >= start || now < end;

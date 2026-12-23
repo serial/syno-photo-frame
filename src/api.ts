@@ -2,7 +2,7 @@ import type {
   AdminSettings,
   AdminSettingsUpdate,
   ConnectionTestResult,
-  PlayerSettings,
+  PlayerSettingsResponse,
   PlaylistResponse,
   SourceStatus,
   StatusResponse,
@@ -18,33 +18,48 @@ export class ApiError extends Error {
   }
 }
 
+const GET_TIMEOUT_MS = 15_000;
+
+/** GET that gives up eventually, so a hanging connection cannot stop the player's polling. */
+async function getWithTimeout<T>(url: string, init: RequestInit, read: (res: Response) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GET_TIMEOUT_MS);
+  try {
+    return await read(await fetch(url, { ...init, signal: controller.signal }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function request<T>(method: string, url: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
-  const res = await fetch(url, {
+  const init: RequestInit = {
     method,
     headers: body !== undefined ? { 'Content-Type': 'application/json', ...headers } : headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
     credentials: 'same-origin',
     cache: 'no-store',
-  });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new ApiError(data.error || `HTTP ${res.status}`, res.status, data.details);
-  }
-  return res.json() as Promise<T>;
+  };
+  const read = async (res: Response) => {
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new ApiError(data.error || `HTTP ${res.status}`, res.status, data.details);
+    }
+    return (await res.json()) as T;
+  };
+  return method === 'GET' ? getWithTimeout(url, init, read) : read(await fetch(url, init));
 }
 
 export const api = {
-  settings: () => request<PlayerSettings>('GET', '/api/settings'),
+  settings: () => request<PlayerSettingsResponse>('GET', '/api/settings'),
 
   /** Returns null if the list is unchanged (ETag). */
-  async playlist(version?: string): Promise<PlaylistResponse | null> {
-    const res = await fetch('/api/playlist', {
-      headers: version ? { 'If-None-Match': `"${version}"` } : {},
-      cache: 'no-store',
+  playlist(version?: string): Promise<PlaylistResponse | null> {
+    const headers: Record<string, string> = version ? { 'If-None-Match': `"${version}"` } : {};
+    return getWithTimeout('/api/playlist', { headers, cache: 'no-store' }, async (res) => {
+      if (res.status === 304) return null;
+      if (!res.ok) throw new ApiError(`HTTP ${res.status}`, res.status);
+      return (await res.json()) as PlaylistResponse;
     });
-    if (res.status === 304) return null;
-    if (!res.ok) throw new ApiError(`HTTP ${res.status}`, res.status);
-    return res.json();
   },
 
   session: () => request<{ authenticated: boolean; configured: boolean }>('GET', '/api/admin/session'),

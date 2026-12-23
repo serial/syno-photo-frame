@@ -1,8 +1,9 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import type { MediaItem, PlayerSettings } from '../../shared/types';
 import { api } from '../api';
+import { setServerClock } from './useServerClock';
 
-const POLL_MS = 60_000;
+const POLL_MS = 15_000;
 
 /**
  * Loads settings and the playlist for the player and keeps them current.
@@ -14,6 +15,7 @@ export function usePlayerData() {
   const albums = ref<Record<string, string>>({});
   const loaded = ref(false);
   let version: string | undefined;
+  let appVersion: string | undefined;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let failures = 0;
   let stopped = false;
@@ -21,6 +23,13 @@ export function usePlayerData() {
   async function refresh() {
     try {
       const [s, p] = await Promise.all([api.settings(), api.playlist(version)]);
+      setServerClock(s.serverNow, s.timeZone);
+      // After an update on the server: load the new player (the position is kept)
+      if (appVersion && s.version !== appVersion) {
+        location.reload();
+        return;
+      }
+      appVersion = s.version;
       if (!settings.value || settings.value.revision !== s.revision) settings.value = s;
       if (p) {
         version = p.version;

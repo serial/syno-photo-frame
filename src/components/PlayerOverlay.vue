@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
 import type { MediaItem, PlayerSettings } from '../../shared/types';
+import { useServerClock } from '../composables/useServerClock';
 
 const props = defineProps<{
   overlay: PlayerSettings['overlay'];
@@ -9,12 +10,11 @@ const props = defineProps<{
   compact?: boolean;
 }>();
 
-const now = ref(new Date());
-const tick = setInterval(() => (now.value = new Date()), 10_000);
+const { currentTime, timeFormat, dateFormat } = useServerClock();
+const now = ref(currentTime());
+const tick = setInterval(() => (now.value = currentTime()), 10_000);
 onBeforeUnmount(() => clearInterval(tick));
 
-const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
-const dateFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 const photoDateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 
 const showClock = computed(() => props.overlay.clock || props.overlay.date);
@@ -37,8 +37,8 @@ const caption = computed(() => {
 <template>
   <div class="overlay" :class="{ compact }" aria-hidden="true">
     <div v-if="showClock" class="clock">
-      <div v-if="overlay.clock" class="time">{{ timeFmt.format(now) }}</div>
-      <div v-if="overlay.date" class="date">{{ dateFmt.format(now) }}</div>
+      <div v-if="overlay.clock" class="time">{{ timeFormat.format(now) }}</div>
+      <div v-if="overlay.date" class="date">{{ dateFormat.format(now) }}</div>
     </div>
     <Transition name="caption" mode="out-in">
       <div v-if="caption.length" :key="item?.id" class="caption">

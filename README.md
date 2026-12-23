@@ -38,6 +38,7 @@ https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 
 - [Die Idee](#die-idee-vom-handy-an-die-wand-ohne-zwischenschritt)
 - [Funktionen](#funktionen)
+- [Was ist neu](#was-ist-neu)
 - [Was die Installation bereitstellt](#was-die-installation-bereitstellt)
 - [Installation](#installation)
   - [Weg A: Installationsskript](#weg-a-installationsskript)
@@ -50,6 +51,7 @@ https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 - [Fully Kiosk](#fully-kiosk)
 - [Konfiguration](#konfiguration)
   - [Fotos zwischenspeichern](#fotos-zwischenspeichern)
+  - [Uhrzeit und Zeitzone](#uhrzeit-und-zeitzone)
 - [Architektur](#architektur)
   - [Sicherheit](#sicherheit)
 - [Entwicklung](#entwicklung)
@@ -67,6 +69,58 @@ https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 - **Administration im Browser:** Mit Passwortschutz und Live-Vorschau. Einstellungen greifen ohne Neustart.
 - **Debug-Infos auf dem Gerät:** Auf Wunsch zeigt der Bilderrahmen oben links, ob er nach einem Neustart an der alten Stelle weitergemacht hat, die aktuelle Position und wann sie zuletzt gespeichert wurde.
 - **Nur im lokalen Netz:** Das NAS wird ausschließlich über seine lokale IP angesprochen. Kein Cloud-Dienst, kein CDN, keine Datenbank, kein Docker.
+
+## Was ist neu
+
+Die wichtigsten Änderungen je Version, zum Aufklappen. Alle Einzelheiten stehen in [`CHANGELOG.md`](CHANGELOG.md). Die installierte Version zeigt `/admin` unter System.
+
+<details open>
+<summary><strong>1.3.1</strong> – Uhrzeit vom Server (23.12.2026)</summary>
+
+- Nachtruhe, Uhr und Datum richten sich nach Uhr und [Zeitzone des Servers](#uhrzeit-und-zeitzone)
+- Geänderte Einstellungen kommen nach höchstens etwa 15 Sekunden auf dem Bilderrahmen an
+- Nach einem Update auf dem Server lädt sich der Bilderrahmen selbst neu
+
+</details>
+
+<details>
+<summary><strong>1.3.0</strong> – Nachtruhe (23.12.2026)</summary>
+
+- Optionale Nachtruhe: schwarzer Bildschirm zu festen Zeiten, auf Wunsch mit gedimmter Uhr
+- Automatische Tests auf GitHub bei jedem Push auf `main` und bei Pull Requests
+
+</details>
+
+<details>
+<summary><strong>1.2.1</strong> – Update-Skript repariert (21.12.2026)</summary>
+
+- `deploy/update.sh` bricht beim Sichern der Einstellungen nicht mehr ab
+
+</details>
+
+<details>
+<summary><strong>1.2.0</strong> – Bild-Cache und Demo (21.12.2026)</summary>
+
+- Bild-Cache verständlicher erklärt und auf JPEG beschränkt
+- Neue Demo-Motive in Hoch- und Querformat, Video in der README
+
+</details>
+
+<details>
+<summary><strong>1.1.0</strong> – Countdown und Debug-Infos (21.12.2026)</summary>
+
+- Countdown bis zum nächsten Foto als Linie, Ring oder Sekunden
+- Debug-Infos auf dem Bilderrahmen
+
+</details>
+
+<details>
+<summary><strong>1.0.0</strong> – Erste öffentliche Version (20.12.2026)</summary>
+
+- Alben über Freigabelinks, Übergänge, Videos, Einblendungen und Administration mit Live-Vorschau
+- Installations- und Update-Skript für Ubuntu
+
+</details>
 
 ## Was die Installation bereitstellt
 
@@ -266,9 +320,9 @@ sudo systemctl restart syno-photo-frame               # übernehmen
 - **Screensaver URL:** `http://<server>:3080/player`
 - Die übrigen Screensaver-Einstellungen (Timeout, Bildschirm aus, Bewegungserkennung) bleiben unverändert.
 - Ein spezieller User-Agent oder eingeschleustes JavaScript ist nicht nötig.
-- Der Player merkt sich per `localStorage`, wo er war, und macht beim nächsten Start dort weiter. Falls Fully den Speicher im Screensaver-WebView verwirft, beginnt er einfach neu. Kaputt geht dabei nichts.
+- Der Player merkt sich per `localStorage`, wo er war, und macht beim nächsten Start dort weiter. Das ist mit einem Neustart von Fully geprüft. Verwirft ein Gerät den Speicher doch einmal, beginnt der Player einfach neu. Ob fortgesetzt wurde, zeigt die Zeile „Start“ in den Debug-Infos (`/admin` unter Einblendungen).
 - Videos starten stumm automatisch. Mit Ton klappt Autoplay nur, wenn Fully es erlaubt (Einstellung „Autoplay Videos“). Sonst spielt der Player das Video stumm ab.
-- **Nachtruhe:** In `/admin` lässt sich eine Nachtruhe einschalten. Der Player zeigt dann Schwarz oder eine gedimmte Uhr, die Hintergrundbeleuchtung bleibt aber an. Soll der Bildschirm nachts ganz aus sein, muss das über Fully oder das Tablet selbst laufen.
+- **Nachtruhe:** In `/admin` lässt sich eine Nachtruhe einschalten. Es gilt die [Uhrzeit des Servers](#uhrzeit-und-zeitzone). Der Player zeigt dann Schwarz oder eine gedimmte Uhr, die Hintergrundbeleuchtung bleibt aber an. Soll der Bildschirm nachts ganz aus sein, muss das über Fully oder das Tablet selbst laufen.
 
 ---
 
@@ -308,7 +362,17 @@ Wichtige Umgebungsvariablen:
 | `DATA_DIR` | `./data` | Einstellungen, Secrets, Cache |
 | `ALLOWED_CLIENT_NETWORKS` | private Netze | Wer Player, Medien und API aufrufen darf (CIDR-Liste) |
 | `TRUST_PROXY` | – | Hinter einem Reverse-Proxy z. B. `loopback` |
+| `TZ` | Zeitzone des Systems | Zeitzone für Nachtruhe und Uhr, z. B. `Europe/Berlin` |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
+
+### Uhrzeit und Zeitzone
+
+Nachtruhe, Uhr und Datum auf dem Bilderrahmen richten sich nach dem Server, damit eine falsch gehende Uhr am Tablet nicht stört. Welche Uhrzeit gilt, steht in `/admin` unter Nachtruhe. Viele Server laufen ab Werk auf UTC. Dann gilt die Zeitzone des Anzeigegeräts. So stellst du die Zeitzone des Servers ein:
+
+```bash
+sudo timedatectl set-timezone Europe/Berlin
+sudo systemctl restart syno-photo-frame
+```
 
 ---
 
@@ -400,11 +464,7 @@ Der PhotoFrame nutzt dieselbe Web-Schnittstelle, die auch die Freigabeseite von 
 
 ## Offene Punkte und mögliche Erweiterungen
 
-**Geprüft:** Dauerbetrieb über 9 Tage im Einsatz mit Fully Kiosk auf einem Tablet, ohne Fehler oder Warnungen im Log. Der Dienst braucht dabei rund 50 MB Arbeitsspeicher. Abgelaufene Synology-Sessions erneuert er selbstständig. Videos laufen in Fully automatisch und mit Ton.
-
-**Noch zu prüfen**
-
-- Fortsetzen nach Neustart (`localStorage`) im Fully-Screensaver. Zum Prüfen in `/admin` unter Einblendungen die Debug-Infos einschalten und Fully neu starten: Die Zeile „Start“ zeigt dann „Fortgesetzt nach … von …“ oder den Grund für einen Neustart.
+**Geprüft:** Dauerbetrieb über 9 Tage im Einsatz mit Fully Kiosk auf einem Tablet, ohne Fehler oder Warnungen im Log. Der Dienst braucht dabei rund 50 MB Arbeitsspeicher. Abgelaufene Synology-Sessions erneuert er selbstständig. Videos laufen in Fully automatisch und mit Ton. Nach einem Neustart von Fully macht die Diashow dort weiter, wo sie aufgehört hat.
 
 **Mögliche Erweiterungen**
 

@@ -2,6 +2,12 @@
 
 Versionen nach [Semantic Versioning](https://semver.org/lang/de/): Die mittlere Stelle steigt bei neuen Funktionen, die letzte bei Fehlerkorrekturen. Die installierte Version steht in `/admin` unter System.
 
+## 1.3.1 – 23.12.2026
+
+- **Uhrzeit vom Server:** Nachtruhe, Uhr und Datum auf dem Bilderrahmen richten sich nach Uhr und Zeitzone des Servers statt nach dem Anzeigegerät. Die Administration zeigt die geltende Uhrzeit bei der Nachtruhe an. Steht der Server auf UTC, gilt weiter die Zeitzone des Anzeigegeräts.
+- **Einstellungen kommen schneller an:** Der Bilderrahmen fragt alle 15 Sekunden statt einmal pro Minute nach. Eine hängende Verbindung hält ihn nicht mehr auf.
+- **Neue Version ohne Handgriff:** Nach einem Update auf dem Server lädt sich der Bilderrahmen selbst neu. Beim Wechsel auf 1.3.1 ist das ein letztes Mal von Hand nötig.
+
 ## 1.3.0 – 23.12.2026
 
 - **Nachtruhe (optional):** Der Bilderrahmen pausiert zu einstellbaren Zeiten und zeigt einen schwarzen Bildschirm, auf Wunsch mit gedimmter Uhr. Standardmäßig aus, einschalten in `/admin` unter Nachtruhe.

@@ -10,6 +10,7 @@ import type {
   TransitionEffect,
 } from '../../shared/types';
 import { api, ApiError } from '../api';
+import { setServerClock, useServerClock } from '../composables/useServerClock';
 import TransitionPreview from '../components/TransitionPreview.vue';
 import SourceEditor from '../components/SourceEditor.vue';
 import '../styles/admin.css';
@@ -21,6 +22,8 @@ const password = ref('');
 // Clock on the login page, same style as on the frame
 const now = ref(new Date());
 const clockTimer = setInterval(() => (now.value = new Date()), 10_000);
+const { currentTime, timeFormat } = useServerClock();
+const serverTime = computed(() => (now.value, timeFormat.value.format(currentTime())));
 onBeforeUnmount(() => clearInterval(clockTimer));
 const loginTime = computed(() => now.value.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
 const loginDate = computed(() =>
@@ -106,6 +109,7 @@ async function loadAll() {
     draft.value = s;
     savedJson.value = snapshot(s);
     status.value = st;
+    setServerClock(st.serverNow, st.timeZone);
     if (pl) {
       items.value = pl.items;
       albums.value = pl.albums;
@@ -123,6 +127,7 @@ async function refreshStatus() {
   if (!session.value?.authenticated) return;
   try {
     status.value = await api.status();
+    setServerClock(status.value.serverNow, status.value.timeZone);
     const pl = await api.playlist();
     if (pl) {
       items.value = pl.items;
@@ -185,7 +190,7 @@ async function save() {
     draft.value = result;
     savedJson.value = snapshot(result);
     resetPasswords();
-    flash('Gespeichert. Der Bilderrahmen übernimmt die Änderungen innerhalb einer Minute.');
+    flash('Gespeichert. Der Bilderrahmen übernimmt die Änderungen nach wenigen Sekunden.');
     setTimeout(refreshStatus, 1500);
   } catch (err) {
     saveErrors.value = err instanceof ApiError && err.details?.length ? err.details : [(err as Error).message];
@@ -634,7 +639,7 @@ function formatUptime(s: number) {
             <p v-if="draft.overlay.debug" class="intro">
               Oben links erscheint ein Feld mit Infos zum Gerät: ob die Diashow nach einem Neustart fortgesetzt wurde,
               die aktuelle Position und wann sie zuletzt gespeichert wurde. Der Bilderrahmen übernimmt die Einstellung
-              spätestens nach einer Minute.
+              nach wenigen Sekunden.
             </p>
           </section>
 
@@ -662,8 +667,15 @@ function formatUptime(s: number) {
               </label>
               <p class="intro">
                 In dieser Zeit pausiert die Diashow, und der Bildschirm wird schwarz. Danach geht es mit dem nächsten Foto
-                weiter. Es gilt die Uhrzeit des Anzeigegeräts. Die Hintergrundbeleuchtung bleibt an, sie lässt sich nur am
-                Gerät selbst abschalten. Die Vorschau zeigt die Nachtruhe nicht.
+                weiter. Die Hintergrundbeleuchtung bleibt an, sie lässt sich nur am Gerät selbst abschalten. Die Vorschau
+                zeigt die Nachtruhe nicht.
+              </p>
+              <p v-if="status?.timeZone" class="intro">
+                Es gilt die Uhrzeit des Servers, gerade <strong>{{ serverTime }} Uhr</strong> ({{ status.timeZone }}).
+              </p>
+              <p v-else-if="status" class="intro">
+                Auf dem Server ist keine Zeitzone eingestellt (UTC). Deshalb gilt die Zeitzone des Anzeigegeräts. Wie du
+                sie auf dem Server einstellst, steht in der README unter Konfiguration.
               </p>
             </template>
           </section>

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type App, type Component, createApp, h, shallowReactive } from 'vue';
 import { DEFAULT_SETTINGS } from '../server/config/defaults';
-import type { AdminSettings, MediaItem, PlayerSettings, Settings, StatusResponse } from '../shared/types';
+import type { AdminSettings, MediaItem, PlayerSettings, PlayerSettingsResponse, Settings, StatusResponse } from '../shared/types';
 import { api } from '../src/api';
 import PhotoPlayer from '../src/components/PhotoPlayer.vue';
 import Admin from '../src/views/Admin.vue';
@@ -139,8 +139,11 @@ describe('PhotoPlayer', () => {
 });
 
 describe('Player mit Nachtruhe', () => {
-  async function mountView(night: Partial<Settings['night']>) {
-    vi.spyOn(api, 'settings').mockResolvedValue(playerSettings(night));
+  const response = (night: Partial<Settings['night']>, extra: Partial<PlayerSettingsResponse> = {}) => () =>
+    Promise.resolve({ ...playerSettings(night), version: '1', serverNow: Date.now(), timeZone: null, ...extra });
+
+  async function mountView(night: Partial<Settings['night']>, extra: Partial<PlayerSettingsResponse> = {}) {
+    vi.spyOn(api, 'settings').mockImplementation(response(night, extra));
     vi.spyOn(api, 'playlist').mockResolvedValue({ version: '1', generatedAt: '', items: images, albums: {} });
     const { el } = mount(Player, {});
     await flush();
@@ -169,6 +172,31 @@ describe('Player mit Nachtruhe', () => {
     expect(photo(el)).toBe('/media/2');
   });
 
+  it('übernimmt eine geänderte Einstellung ohne Neuladen', async () => {
+    vi.setSystemTime(new Date(2026, 0, 15, 23, 0));
+    const el = await mountView({ enabled: false });
+    vi.mocked(api.settings).mockImplementation(response({ enabled: true, clock: true }, { revision: 'r2' }));
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(el.querySelector('.night-clock')).not.toBeNull();
+  });
+
+  it('richtet sich nach Uhr und Zeitzone des Servers', async () => {
+    const serverNow = Date.parse('2026-01-15T21:30:00Z');
+    const el = await mountView({ enabled: true, clock: true }, { serverNow, timeZone: 'Europe/Berlin' });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(el.querySelector('.night-clock')?.textContent).toBe('22:30');
+  });
+
+  it('lädt sich nach einem Update auf dem Server neu', async () => {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    await mountView({});
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(reload).not.toHaveBeenCalled();
+    vi.mocked(api.settings).mockImplementation(response({}, { version: '2' }));
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it('zeigt ohne Uhr nur Schwarz', async () => {
     vi.setSystemTime(new Date(2026, 0, 15, 23, 0));
     const el = await mountView({ enabled: true });
@@ -189,6 +217,8 @@ describe('Administration', () => {
     memoryRssMb: 50,
     recentErrors: [],
     adminConfigured: true,
+    serverNow: 0,
+    timeZone: null,
   };
 
   it('zeigt ohne Anmeldung nur den Login', async () => {
