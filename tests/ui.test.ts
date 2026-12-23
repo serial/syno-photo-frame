@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type App, type Component, createApp, h, shallowReactive } from 'vue';
 import { DEFAULT_SETTINGS } from '../server/config/defaults';
 import type { AdminSettings, MediaItem, PlayerSettings, Settings, StatusResponse } from '../shared/types';
 import { api } from '../src/api';
@@ -31,7 +31,29 @@ function playerSettings(night: Partial<Settings['night']> = {}): PlayerSettings 
   };
 }
 
-let wrapper: VueWrapper<any> | undefined;
+let app: App | undefined;
+
+/** Runs pending promises and renders. */
+async function flush() {
+  for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(0);
+}
+
+/** Mounts a component; changes to the returned props are passed on to it. */
+function mount<P extends object>(component: Component, initial: P) {
+  const props = shallowReactive({ ...initial });
+  const el = document.createElement('div');
+  document.body.append(el);
+  app = createApp({ render: () => h(component, { ...props }) });
+  app.mount(el);
+  return { el, props };
+}
+
+function input(el: Element | null, value: string | boolean) {
+  const field = el as HTMLInputElement;
+  if (typeof value === 'boolean') field.checked = value;
+  else field.value = value;
+  field.dispatchEvent(new Event(typeof value === 'boolean' ? 'change' : 'input'));
+}
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -45,69 +67,74 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
 });
 afterEach(() => {
-  wrapper?.unmount();
-  wrapper = undefined;
+  app?.unmount();
+  app = undefined;
+  document.body.innerHTML = '';
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
-const shown = (w: VueWrapper<any>) => (w.emitted('change') ?? []).map(([i]) => (i as MediaItem).id);
-
 describe('PhotoPlayer', () => {
   function mountPlayer(items: MediaItem[], paused = false) {
-    wrapper = mount(PhotoPlayer, { props: { settings: playerSettings(), items, paused } });
-    return wrapper;
+    const shown: string[] = [];
+    const onChange = (i: MediaItem) => shown.push(i.id);
+    return { shown, ...mount(PhotoPlayer, { settings: playerSettings(), items, paused, onChange }) };
   }
 
   it('zeigt die Fotos nacheinander', async () => {
-    const w = mountPlayer(images);
-    await flushPromises();
-    expect(shown(w)).toEqual(['1']);
+    const { shown } = mountPlayer(images);
+    await flush();
+    expect(shown).toEqual(['1']);
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(shown(w)).toEqual(['1', '2']);
+    expect(shown).toEqual(['1', '2']);
   });
 
   it('hält in der Pause an und macht danach mit dem nächsten Foto weiter', async () => {
-    const w = mountPlayer(images);
-    await flushPromises();
-    await w.setProps({ paused: true });
+    const { shown, props } = mountPlayer(images);
+    await flush();
+    props.paused = true;
     await vi.advanceTimersByTimeAsync(3_600_000);
-    expect(shown(w)).toEqual(['1']);
-    await w.setProps({ paused: false });
-    await flushPromises();
-    expect(shown(w)).toEqual(['1', '2']);
+    expect(shown).toEqual(['1']);
+    props.paused = false;
+    await flush();
+    expect(shown).toEqual(['1', '2']);
   });
 
   it('beginnt in der Pause nicht, auch wenn neue Fotos kommen', async () => {
-    const w = mountPlayer([], true);
-    await w.setProps({ items: images });
+    const { shown, props } = mountPlayer([], true);
+    await flush();
+    props.items = images;
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(shown(w)).toEqual([]);
-    await w.setProps({ paused: false });
-    await flushPromises();
-    expect(shown(w)).toEqual(['1']);
+    expect(shown).toEqual([]);
+    props.paused = false;
+    await flush();
+    expect(shown).toEqual(['1']);
   });
 
   it('beendet ein laufendes Video in der Pause', async () => {
-    const w = mountPlayer([video, image('1')]);
-    await flushPromises();
-    expect(shown(w)).toEqual(['v']);
-    expect(w.findAll('video').some((v) => v.attributes('src'))).toBe(true);
-    await w.setProps({ paused: true });
-    expect(w.findAll('video').some((v) => v.attributes('src'))).toBe(false);
+    const { el, shown, props } = mountPlayer([video, image('1')]);
+    await flush();
+    expect(shown).toEqual(['v']);
+    expect(el.querySelector('video[src]')).not.toBeNull();
+    props.paused = true;
+    await flush();
+    expect(el.querySelector('video[src]')).toBeNull();
   });
 
   it('läuft weiter, wenn die Pause während des Ladens kommt und geht', async () => {
     const pending: (() => void)[] = [];
     HTMLImageElement.prototype.decode = () => new Promise<void>((r) => pending.push(r));
-    const w = mountPlayer(images);
-    await flushPromises();
-    await w.setProps({ paused: true });
-    await w.setProps({ paused: false });
+    const { shown, props } = mountPlayer(images);
+    await flush();
+    props.paused = true;
+    await flush();
+    props.paused = false;
+    await flush();
+    expect(shown).toEqual([]);
     HTMLImageElement.prototype.decode = () => Promise.resolve();
     pending.forEach((r) => r());
     await vi.advanceTimersByTimeAsync(10);
-    expect(shown(w)).toHaveLength(1);
+    expect(shown).toHaveLength(1);
   });
 });
 
@@ -115,34 +142,38 @@ describe('Player mit Nachtruhe', () => {
   async function mountView(night: Partial<Settings['night']>) {
     vi.spyOn(api, 'settings').mockResolvedValue(playerSettings(night));
     vi.spyOn(api, 'playlist').mockResolvedValue({ version: '1', generatedAt: '', items: images, albums: {} });
-    wrapper = mount(Player);
-    await flushPromises();
-    return wrapper;
+    const { el } = mount(Player, {});
+    await flush();
+    return el;
   }
+  const photo = (el: Element) => el.querySelector('img.media')?.getAttribute('src');
 
   it('bleibt ohne Nachtruhe immer an', async () => {
     vi.setSystemTime(new Date(2026, 0, 15, 23, 0));
-    const w = await mountView({ enabled: false });
-    expect(w.find('.night').exists()).toBe(false);
+    const el = await mountView({ enabled: false });
+    expect(el.querySelector('.night')).toBeNull();
+    expect(photo(el)).toBe('/media/1');
   });
 
   it('wird zur eingestellten Zeit dunkel und morgens wieder hell', async () => {
-    vi.setSystemTime(new Date(2026, 0, 15, 21, 59, 50));
-    const w = await mountView({ enabled: true, clock: true });
-    expect(w.find('.night').exists()).toBe(false);
-    await vi.advanceTimersByTimeAsync(15_000);
-    expect(w.find('.night-clock').text()).toBe('22:00');
-    expect(w.findComponent(PhotoPlayer).props('paused')).toBe(true);
-    vi.setSystemTime(new Date(2026, 0, 16, 7, 0));
+    vi.setSystemTime(new Date(2026, 0, 15, 21, 59, 56));
+    const el = await mountView({ enabled: true, clock: true });
+    expect(el.querySelector('.night')).toBeNull();
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(w.findComponent(PhotoPlayer).props('paused')).toBe(false);
+    expect(el.querySelector('.night-clock')?.textContent).toBe('22:00');
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(photo(el)).toBe('/media/1');
+    vi.setSystemTime(new Date(2026, 0, 16, 7, 0));
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(el.querySelector('.night')).toBeNull();
+    expect(photo(el)).toBe('/media/2');
   });
 
   it('zeigt ohne Uhr nur Schwarz', async () => {
     vi.setSystemTime(new Date(2026, 0, 15, 23, 0));
-    const w = await mountView({ enabled: true });
-    expect(w.find('.night').exists()).toBe(true);
-    expect(w.find('.night-clock').exists()).toBe(false);
+    const el = await mountView({ enabled: true });
+    expect(el.querySelector('.night')).not.toBeNull();
+    expect(el.querySelector('.night-clock')).toBeNull();
   });
 });
 
@@ -162,10 +193,10 @@ describe('Administration', () => {
 
   it('zeigt ohne Anmeldung nur den Login', async () => {
     vi.spyOn(api, 'session').mockResolvedValue({ authenticated: false, configured: true });
-    wrapper = mount(Admin);
-    await flushPromises();
-    expect(wrapper.find('input[type="password"]').exists()).toBe(true);
-    expect(wrapper.find('#h-night').exists()).toBe(false);
+    const { el } = mount(Admin, {});
+    await flush();
+    expect(el.querySelector('input[type="password"]')).not.toBeNull();
+    expect(el.querySelector('#h-night')).toBeNull();
   });
 
   it('schaltet die Nachtruhe ein und speichert sie', async () => {
@@ -178,14 +209,17 @@ describe('Administration', () => {
     vi.spyOn(api, 'status').mockResolvedValue(status);
     vi.spyOn(api, 'playlist').mockResolvedValue({ version: '1', generatedAt: '', items: [], albums: {} });
     const save = vi.spyOn(api, 'saveSettings').mockResolvedValue(settings);
-    wrapper = mount(Admin);
-    await flushPromises();
+    const { el } = mount(Admin, {});
+    await flush();
 
-    const section = wrapper.find('section[aria-labelledby="h-night"]');
-    expect(section.find('input[type="time"]').exists()).toBe(false);
-    await section.find('input[type="checkbox"]').setValue(true);
-    await section.find('input[type="time"]').setValue('21:30');
-    await wrapper.find('.savebar .btn.primary').trigger('click');
+    const section = el.querySelector('section[aria-labelledby="h-night"]')!;
+    expect(section.querySelector('input[type="time"]')).toBeNull();
+    input(section.querySelector('input[type="checkbox"]'), true);
+    await flush();
+    input(section.querySelector('input[type="time"]'), '21:30');
+    await flush();
+    el.querySelector<HTMLButtonElement>('.savebar .btn.primary')!.click();
+    await flush();
     expect(save.mock.calls[0][0].night).toEqual({ enabled: true, start: '21:30', end: '07:00', clock: false });
   });
 });
