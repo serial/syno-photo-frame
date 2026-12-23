@@ -328,6 +328,7 @@ defineExpose({ skip });
       :style-name="settings.overlay.countdown"
       :started-at="slide.startedAt"
       :duration-ms="slide.durationMs"
+      :top="settings.overlay.layout !== 'classic'"
       :compact="!!preview"
     />
     <DebugPanel v-if="settings.overlay.debug" :info="debug" :item="current" :compact="!!preview" />

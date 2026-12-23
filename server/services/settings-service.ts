@@ -10,7 +10,7 @@ import type {
   Settings,
   SourceConfig,
 } from '../../shared/types.js';
-import { CONCRETE_EFFECTS, COUNTDOWN_STYLES, TRANSITION_EFFECTS } from '../../shared/types.js';
+import { CONCRETE_EFFECTS, COUNTDOWN_STYLES, OVERLAY_LAYOUTS, OVERLAY_SIZES, TRANSITION_EFFECTS } from '../../shared/types.js';
 import { TIME_PATTERN } from '../../shared/night.js';
 import { DEFAULT_SETTINGS, LIMITS } from '../config/defaults.js';
 import { parseShareUrl } from './synology-client.js';
@@ -237,6 +237,8 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
       skipUnsupported: v.bool(video, 'skipUnsupported', base.video.skipUnsupported, 'video'),
     },
     overlay: {
+      layout: v.oneOf(overlay, 'layout', base.overlay.layout, OVERLAY_LAYOUTS, 'overlay'),
+      size: v.oneOf(overlay, 'size', base.overlay.size, OVERLAY_SIZES, 'overlay'),
       clock: v.bool(overlay, 'clock', base.overlay.clock, 'overlay'),
       date: v.bool(overlay, 'date', base.overlay.date, 'overlay'),
       photoDate: v.bool(overlay, 'photoDate', base.overlay.photoDate, 'overlay'),

@@ -2,6 +2,12 @@
 
 Versionen nach [Semantic Versioning](https://semver.org/lang/de/): Die mittlere Stelle steigt bei neuen Funktionen, die letzte bei Fehlerkorrekturen. Die installierte Version steht in `/admin` unter System.
 
+## 1.4.0 – 23.12.2026
+
+- **Layouts für die Einblendungen:** Neben der bisherigen Anordnung („Dezent“) gibt es „Große Uhr“, „Mittig“ und „Infoleiste“, mit Symbolen für Aufnahmedatum, Ort, Album und Dateiname. Auswahl in `/admin` unter Einblendungen, bestehende Installationen behalten „Dezent“.
+- **Größe der Einblendungen:** Klein, Mittel oder Groß, für alle Layouts.
+- **Countdown:** Ring und Sekunden stehen bei den neuen Layouts oben rechts, damit sie nichts verdecken.
+
 ## 1.3.1 – 23.12.2026
 
 - **Uhrzeit vom Server:** Nachtruhe, Uhr und Datum auf dem Bilderrahmen richten sich nach Uhr und Zeitzone des Servers statt nach dem Anzeigegerät. Die Administration zeigt die geltende Uhrzeit bei der Nachtruhe an. Steht der Server auf UTC, gilt weiter die Zeitzone des Anzeigegeräts.

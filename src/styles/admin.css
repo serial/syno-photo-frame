@@ -378,6 +378,84 @@ html.page-admin {
   top: -10px;
 }
 
+/* Overlay layouts: b = clock, i = photo details */
+.admin .layout-sample {
+  position: relative;
+  width: 56px;
+  height: 35px;
+  flex-shrink: 0;
+  background: linear-gradient(170deg, #c9a36b, #7d4f3b 55%, #3e5d4a);
+  overflow: hidden;
+  border-radius: 2px;
+}
+.admin .layout-sample b,
+.admin .layout-sample i {
+  position: absolute;
+  background: #fff;
+  border-radius: 1px;
+}
+.admin .sample-classic b {
+  top: 4px;
+  right: 4px;
+  width: 12px;
+  height: 4px;
+}
+.admin .sample-classic i {
+  bottom: 4px;
+  left: 4px;
+  width: 16px;
+  height: 2px;
+}
+.admin .sample-big b {
+  bottom: 4px;
+  left: 4px;
+  width: 24px;
+  height: 11px;
+}
+.admin .sample-big i {
+  bottom: 4px;
+  right: 4px;
+  width: 13px;
+  height: 2px;
+  box-shadow: 0 -4px 0 #fff;
+}
+.admin .sample-center b {
+  bottom: 9px;
+  left: 17px;
+  width: 22px;
+  height: 9px;
+}
+.admin .sample-center i {
+  bottom: 4px;
+  left: 12px;
+  width: 32px;
+  height: 2px;
+}
+.admin .sample-bar::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 11px;
+  background: rgba(12, 14, 16, 0.7);
+}
+.admin .sample-bar b {
+  bottom: 3px;
+  left: 4px;
+  width: 13px;
+  height: 5px;
+}
+.admin .sample-bar i {
+  bottom: 5px;
+  right: 4px;
+  width: 22px;
+  height: 2px;
+}
+@media (min-width: 640px) {
+  .admin .layouts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .admin .color {
   display: inline-flex;
   align-items: center;

@@ -4,6 +4,8 @@ import { type App, type Component, createApp, h, shallowReactive } from 'vue';
 import { DEFAULT_SETTINGS } from '../server/config/defaults';
 import type { AdminSettings, MediaItem, PlayerSettings, PlayerSettingsResponse, Settings, StatusResponse } from '../shared/types';
 import { api } from '../src/api';
+import { OVERLAY_LAYOUTS } from '../shared/types';
+import PlayerOverlay from '../src/components/PlayerOverlay.vue';
 import PhotoPlayer from '../src/components/PhotoPlayer.vue';
 import Admin from '../src/views/Admin.vue';
 import Player from '../src/views/Player.vue';
@@ -135,6 +137,25 @@ describe('PhotoPlayer', () => {
     pending.forEach((r) => r());
     await vi.advanceTimersByTimeAsync(10);
     expect(shown).toHaveLength(1);
+  });
+});
+
+describe('Einblendungen', () => {
+  const item: MediaItem = { ...image('1'), takenAt: '2026-05-01T12:00:00Z', location: 'Innsbruck' };
+  const base = { ...DEFAULT_SETTINGS.overlay, clock: true, date: true, photoDate: true, photoLocation: true, albumName: true };
+
+  it.each(OVERLAY_LAYOUTS)('zeigt im Layout %s alle gewählten Angaben', (layout) => {
+    const { el } = mount(PlayerOverlay, { overlay: { ...base, layout }, item, albums: { a: 'Urlaub' } });
+    expect(el.querySelector(`.layout-${layout}`)).not.toBeNull();
+    expect(el.querySelector('.time')?.textContent).toBe('12:00');
+    expect([...el.querySelectorAll('.line')].map((l) => l.textContent)).toEqual(['1. Mai 2026', 'Innsbruck', 'Urlaub']);
+    expect(el.querySelectorAll('svg')).toHaveLength(layout === 'classic' ? 0 : 3);
+  });
+
+  it('bleibt leer, wenn nichts eingeschaltet ist', () => {
+    const { el } = mount(PlayerOverlay, { overlay: { ...DEFAULT_SETTINGS.overlay, layout: 'bar' }, item, albums: {} });
+    expect(el.textContent).toBe('');
+    expect(el.querySelector('.filled')).toBeNull();
   });
 });
 

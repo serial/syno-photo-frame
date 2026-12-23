@@ -290,6 +290,21 @@ const overlayOptions = [
   { key: 'filename', label: 'Dateiname' },
 ] as const;
 
+const layoutOptions = [
+  { value: 'classic', label: 'Dezent', hint: 'Uhr oben rechts, Angaben zum Foto unten links' },
+  { value: 'big', label: 'Große Uhr', hint: 'Kräftige Uhr unten links, Angaben unten rechts' },
+  { value: 'center', label: 'Mittig', hint: 'Große, schlanke Uhr unten in der Mitte' },
+  { value: 'bar', label: 'Infoleiste', hint: 'Alles in einer Leiste am unteren Rand' },
+] as const;
+
+const sizeOptions = [
+  { value: 'small', label: 'Klein' },
+  { value: 'medium', label: 'Mittel' },
+  { value: 'large', label: 'Groß' },
+] as const;
+
+const overlayEmpty = computed(() => !!draft.value && overlayOptions.every((o) => !draft.value!.overlay[o.key]));
+
 const countdownOptions = [
   { value: 'off', label: 'Aus' },
   { value: 'line', label: 'Linie' },
@@ -612,13 +627,36 @@ function formatUptime(s: number) {
           <!-- Overlay -->
           <section class="group" aria-labelledby="h-overlay">
             <h2 id="h-overlay">Einblendungen</h2>
-            <p class="intro">Uhrzeit und Datum stehen oben rechts, Angaben zum Foto unten links.</p>
+            <p class="intro">Wähle, was eingeblendet wird und wie es angeordnet ist.</p>
             <div class="checks-grid">
               <label v-for="o in overlayOptions" :key="o.key" class="check">
                 <input v-model="draft.overlay[o.key]" type="checkbox" />
                 <span>{{ o.label }}</span>
               </label>
             </div>
+            <fieldset class="field">
+              <legend>Layout</legend>
+              <div class="fit-options layouts">
+                <label v-for="o in layoutOptions" :key="o.value" class="fit-option">
+                  <input v-model="draft.overlay.layout" type="radio" name="layout" :value="o.value" />
+                  <span class="layout-sample" :class="`sample-${o.value}`" aria-hidden="true"><b /><i /></span>
+                  <span class="fit-text">
+                    <strong>{{ o.label }}</strong>
+                    <small>{{ o.hint }}</small>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+            <p v-if="overlayEmpty" class="intro">Das Layout ist erst zu sehen, wenn oben mindestens eine Angabe eingeschaltet ist.</p>
+            <fieldset class="field">
+              <legend>Größe der Einblendungen</legend>
+              <div class="segmented">
+                <label v-for="o in sizeOptions" :key="o.value">
+                  <input v-model="draft.overlay.size" type="radio" name="overlay-size" :value="o.value" />
+                  <span>{{ o.label }}</span>
+                </label>
+              </div>
+            </fieldset>
             <fieldset class="field">
               <legend>Countdown bis zum nächsten Foto</legend>
               <div class="segmented">
@@ -629,8 +667,8 @@ function formatUptime(s: number) {
               </div>
             </fieldset>
             <p class="intro">
-              Die Linie läuft am unteren Rand, Ring und Sekunden stehen unten rechts. Bei Videos ist der Countdown
-              ausgeblendet.
+              Die Linie läuft am unteren Rand, Ring und Sekunden stehen beim Layout „Dezent“ unten rechts, sonst oben
+              rechts. Bei Videos ist der Countdown ausgeblendet.
             </p>
             <label class="check">
               <input v-model="draft.overlay.debug" type="checkbox" />

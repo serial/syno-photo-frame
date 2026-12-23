@@ -12,6 +12,8 @@ const props = defineProps<{
   startedAt: number;
   durationMs: number;
   compact?: boolean;
+  /** Ring and number in the top right corner, if the overlay uses the bottom. */
+  top?: boolean;
 }>();
 
 const remaining = ref(0);
@@ -49,7 +51,7 @@ const R = 15.9155; // circumference 100
 </script>
 
 <template>
-  <div class="countdown" :class="[`cd-${styleName}`, { compact }]" aria-hidden="true">
+  <div class="countdown" :class="[`cd-${styleName}`, { compact, top }]" aria-hidden="true">
     <div v-if="styleName === 'line'" :key="startedAt" class="line" :style="animStyle" />
     <svg v-else-if="styleName === 'ring'" :key="startedAt" class="ring" viewBox="0 0 36 36">
       <circle class="track" cx="18" cy="18" :r="R" />
@@ -146,6 +148,12 @@ const R = 15.9155; // circumference 100
 }
 .compact .number {
   font-size: 11px;
+}
+
+.top .ring,
+.top .number {
+  top: var(--pad);
+  bottom: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

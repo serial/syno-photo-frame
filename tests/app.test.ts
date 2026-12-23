@@ -44,6 +44,13 @@ describe('validateSettings', () => {
     expect(() => validateSettings({ overlay: { debug: 'ja' } })).toThrow(ValidationError);
   });
 
+  it('prüft Layout und Größe der Einblendungen', () => {
+    expect(validateSettings({}).overlay).toMatchObject({ layout: 'classic', size: 'medium' });
+    expect(validateSettings({ overlay: { layout: 'big', size: 'large' } }).overlay).toMatchObject({ layout: 'big', size: 'large' });
+    expect(() => validateSettings({ overlay: { layout: 'huge' } })).toThrow(ValidationError);
+    expect(() => validateSettings({ overlay: { size: 'xxl' } })).toThrow(ValidationError);
+  });
+
   it('prüft die Nachtruhe, standardmäßig aus', () => {
     expect(validateSettings({}).night).toEqual({ enabled: false, start: '22:00', end: '07:00', clock: false });
     expect(validateSettings({ night: { enabled: true, start: '23:30' } }).night).toMatchObject({ enabled: true, start: '23:30' });

@@ -52,6 +52,7 @@ https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 - [Konfiguration](#konfiguration)
   - [Fotos zwischenspeichern](#fotos-zwischenspeichern)
   - [Uhrzeit und Zeitzone](#uhrzeit-und-zeitzone)
+  - [Layouts der Einblendungen](#layouts-der-einblendungen)
 - [Architektur](#architektur)
   - [Sicherheit](#sicherheit)
 - [Entwicklung](#entwicklung)
@@ -65,6 +66,7 @@ https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 - **Mehrere Alben gleichzeitig:** Alle Fotos laufen in einer gemeinsamen Diashow, doppelte Fotos erscheinen nur einmal, einzelne Alben lassen sich pausieren.
 - **Diashow nach Wunsch:** Anzeigedauer 5–600 s, Reihenfolge zufällig, wie im Album oder nach Datum, Übergänge (Überblenden, über Schwarz, Schieben, Zoom, zufällig, ohne) mit eigener Dauer, optional Ken-Burns-Effekt.
 - **Saubere Darstellung:** Hochkantfotos mit unscharfem Hintergrund, Fotos und Videos gemischt, Vorladen ohne schwarze Zwischenbilder, optional Uhrzeit, Datum und Albumname sowie ein dezenter Countdown bis zum nächsten Foto (Linie, Ring oder Sekunden).
+- **Vier Layouts für Uhr und Fotoinfos:** Dezent, Große Uhr, Mittig oder Infoleiste, jeweils in drei Größen ([Beispiele](#layouts-der-einblendungen)).
 - **Nachtruhe (optional):** Zu festen Zeiten pausiert die Diashow und der Bildschirm wird schwarz, auf Wunsch mit gedimmter Uhr. Standardmäßig aus. Die Hintergrundbeleuchtung bleibt an, sie lässt sich nur am Gerät selbst abschalten.
 - **Administration im Browser:** Mit Passwortschutz und Live-Vorschau. Einstellungen greifen ohne Neustart.
 - **Debug-Infos auf dem Gerät:** Auf Wunsch zeigt der Bilderrahmen oben links, ob er nach einem Neustart an der alten Stelle weitergemacht hat, die aktuelle Position und wann sie zuletzt gespeichert wurde.
@@ -75,6 +77,14 @@ https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 Die wichtigsten Änderungen je Version, zum Aufklappen. Alle Einzelheiten stehen in [`CHANGELOG.md`](CHANGELOG.md). Die installierte Version zeigt `/admin` unter System.
 
 <details open>
+<summary><strong>1.4.0</strong> – Neue Layouts (23.12.2026)</summary>
+
+- Drei neue [Layouts für die Einblendungen](#layouts-der-einblendungen): Große Uhr, Mittig und Infoleiste
+- Größe der Einblendungen wählbar: Klein, Mittel oder Groß
+
+</details>
+
+<details>
 <summary><strong>1.3.1</strong> – Uhrzeit vom Server (23.12.2026)</summary>
 
 - Nachtruhe, Uhr und Datum richten sich nach Uhr und [Zeitzone des Servers](#uhrzeit-und-zeitzone)
@@ -374,6 +384,16 @@ sudo timedatectl set-timezone Europe/Berlin
 sudo systemctl restart syno-photo-frame
 ```
 
+### Layouts der Einblendungen
+
+In `/admin` unter Einblendungen wählst du, welche Angaben erscheinen, wie sie angeordnet sind und wie groß sie sind. Die Vorschau zeigt jede Änderung sofort.
+
+| Dezent (Standard) | Große Uhr |
+|---|---|
+| ![Layout Dezent: kleine Uhr oben rechts, Fotoinfos unten links](docs/screenshots/layout-dezent.png) | ![Layout Große Uhr: kräftige Uhr unten links, Fotoinfos unten rechts](docs/screenshots/layout-grosse-uhr.png) |
+| **Mittig** | **Infoleiste** |
+| ![Layout Mittig: schlanke Uhr unten in der Mitte](docs/screenshots/layout-mittig.png) | ![Layout Infoleiste: Uhr und Fotoinfos in einer Leiste am unteren Rand](docs/screenshots/layout-infoleiste.png) |
+
 ---
 
 ## Architektur
@@ -470,7 +490,7 @@ Der PhotoFrame nutzt dieselbe Web-Schnittstelle, die auch die Freigabeseite von 
 
 - **Passwortgeschützte Album-Freigaben (vorbereitet, noch nicht getestet):** In Synology lässt sich ein Freigabelink zusätzlich mit Passwort schützen. Feld und Anmeldung (`SYNO.Core.Sharing.Login`) sind im PhotoFrame schon eingebaut, das Passwort wird getrennt in `data/secrets.json` gespeichert. Mit einer echten passwortgeschützten Freigabe ist das aber noch nicht geprüft. Bis dahin gilt die Funktion als nicht unterstützt. Rückmeldungen, ob es klappt, sind willkommen.
 - **BeeStation mit BeePhotos (ungeprüft):** Die BeeStation von Synology verwaltet Fotos mit BeePhotos statt Synology Photos, kennt aber ebenfalls Freigabelinks für Alben. Läuft dahinter dieselbe Freigabe-Schnittstelle wie bei Synology Photos, könnte der Bilderrahmen solche Alben ohne große Änderungen anzeigen. Das muss mit einem echten Gerät geprüft werden. Rückmeldungen von BeeStation-Besitzern sind willkommen.
-- **Mehr Darstellungsformate:** Für die Uhrzeit das 12-Stunden-Format, eine wählbare Größe (klein, mittel, groß), eine Analoguhr und eine frei wählbare Ecke. Für die Fotos ein Passepartout, also ein heller Rand um das Bild wie bei einem gerahmten Abzug. Ausblenden lässt sich die Uhrzeit schon heute, unter Einblendungen mit dem Haken „Uhrzeit“.
+- **Mehr Darstellungsformate:** Für die Uhrzeit das 12-Stunden-Format und eine Analoguhr. Für Hochkantfotos zwei nebeneinander statt eines mit unscharfem Rand. Für die Fotos ein Passepartout, also ein heller Rand um das Bild wie bei einem gerahmten Abzug. Ausblenden lässt sich die Uhrzeit schon heute, unter Einblendungen mit dem Haken „Uhrzeit“.
 - **Einstellungen sichern und wiederherstellen:** In `/admin` die Konfiguration als Datei herunterladen und wieder einspielen, z. B. vor einem Umzug auf einen anderen Server. Freigabepasswörter wären in der Sicherung nur auf Wunsch enthalten. Heute legt `deploy/update.sh` vor jedem Update automatisch eine Sicherung von `data/` an (`data/backup-*.tar.gz`, die letzten fünf). Einspielen geht dann nur von Hand mit `tar -xzf`.
 
 ## Lizenz

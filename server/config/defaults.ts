@@ -39,6 +39,8 @@ export const DEFAULT_SETTINGS: Settings = {
     skipUnsupported: true,
   },
   overlay: {
+    layout: 'classic',
+    size: 'medium',
     clock: false,
     date: false,
     photoDate: false,

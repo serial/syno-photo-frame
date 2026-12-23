@@ -33,6 +33,12 @@ export type ThumbnailSize = 'm' | 'xl';
 /** Visual countdown until the next photo. */
 export type CountdownStyle = 'off' | 'line' | 'ring' | 'number';
 
+/** Arrangement of clock and photo details on the player. */
+export type OverlayLayout = 'classic' | 'big' | 'center' | 'bar';
+export type OverlaySize = 'small' | 'medium' | 'large';
+
+export const OVERLAY_LAYOUTS: OverlayLayout[] = ['classic', 'big', 'center', 'bar'];
+export const OVERLAY_SIZES: OverlaySize[] = ['small', 'medium', 'large'];
 export const COUNTDOWN_STYLES: CountdownStyle[] = ['off', 'line', 'ring', 'number'];
 
 export const TRANSITION_EFFECTS: TransitionEffect[] = [
@@ -106,6 +112,8 @@ export interface Settings {
     skipUnsupported: boolean;
   };
   overlay: {
+    layout: OverlayLayout;
+    size: OverlaySize;
     clock: boolean;
     date: boolean;
     photoDate: boolean;
