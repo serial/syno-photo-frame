@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import PhotoPlayer from '../components/PhotoPlayer.vue';
+import NightScreen from '../components/NightScreen.vue';
+import { useNight } from '../composables/useNight';
 import { usePlayerData } from '../composables/useSettings';
 
 const { settings, items, albums, loaded } = usePlayerData();
+const { now, night } = useNight(() => settings.value?.night);
 
 // Kiosk: no context menu, no text selection
 document.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -15,6 +18,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
       :settings="settings"
       :items="items"
       :albums="albums"
+      :paused="night"
       storage-key="syno-photo-frame.queue"
     >
       <template #empty>
@@ -23,6 +27,9 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
         </p>
       </template>
     </PhotoPlayer>
+    <Transition name="night">
+      <NightScreen v-if="settings && night" :now="now" :clock="settings.night.clock" />
+    </Transition>
   </main>
 </template>
 
@@ -35,6 +42,14 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+.night-enter-active,
+.night-leave-active {
+  transition: opacity 2s ease;
+}
+.night-enter-from,
+.night-leave-to {
+  opacity: 0;
 }
 .notice {
   position: absolute;

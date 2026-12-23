@@ -61,6 +61,16 @@ export interface SourceConfig {
   enabled: boolean;
 }
 
+/** Optional quiet hours: the player pauses and shows a black screen. */
+export interface NightSettings {
+  enabled: boolean;
+  /** Local time of the display device, HH:MM. */
+  start: string;
+  end: string;
+  /** Show a dimmed clock instead of a fully black screen. */
+  clock: boolean;
+}
+
 export interface Settings {
   server: { port: number; host: string };
   synology: {
@@ -107,6 +117,7 @@ export interface Settings {
     /** Debug panel on the player: resume status, position, device. */
     debug: boolean;
   };
+  night: NightSettings;
   sync: { intervalMinutes: number };
   cache: { metadataEnabled: boolean; mediaEnabled: boolean; maxSizeMb: number };
 }
@@ -118,6 +129,7 @@ export interface PlayerSettings {
   display: Omit<Settings['display'], 'thumbnailSize'>;
   video: Settings['video'];
   overlay: Settings['overlay'];
+  night: NightSettings;
   /** Ändert sich bei jeder gespeicherten Änderung. */
   revision: string;
 }

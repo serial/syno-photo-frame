@@ -18,6 +18,8 @@ const props = defineProps<{
   /** Preview: short display time, videos as still images. */
   preview?: boolean;
   imageDurationSeconds?: number;
+  /** Night mode: stop playback and keep the position. */
+  paused?: boolean;
 }>();
 
 const emit = defineEmits<{ change: [item: MediaItem | null] }>();
@@ -92,7 +94,7 @@ function asPoster(item: MediaItem, failedAsVideo: boolean): boolean {
 }
 
 async function advance(): Promise<void> {
-  if (busy || !alive) return;
+  if (busy || !alive || props.paused) return;
   busy = true;
   clearTimer();
   const gen = ++generation;
@@ -125,7 +127,10 @@ async function advance(): Promise<void> {
           ok = await back.load(next, { asPoster: true });
         }
       }
-      if (!alive || gen !== generation) return;
+      if (!alive || gen !== generation) {
+        back.stop();
+        return;
+      }
       if (!ok) {
         failures++;
         if (failures >= maxFailures) {
@@ -152,6 +157,13 @@ async function advance(): Promise<void> {
       debug.shown++;
       updateDebugPosition();
 
+      if (props.paused) {
+        // Paused during the transition
+        slide.value = null;
+        if (next.type === 'video') back.stop();
+        return;
+      }
+
       if (next.type === 'video' && !poster) {
         const max = props.settings.video.maxDurationSeconds;
         // ended/failed from the layer advance; this is the safety net
@@ -168,6 +180,8 @@ async function advance(): Promise<void> {
     schedule(5000);
   } finally {
     busy = false;
+    // Paused and resumed while loading: continue
+    if (alive && !props.paused && gen !== generation) schedule(0);
   }
 }
 
@@ -258,6 +272,21 @@ watch(
 watch(
   () => props.settings.video.muted,
   (m) => layer(front.value)?.setMuted(m),
+);
+
+watch(
+  () => props.paused,
+  (paused) => {
+    if (!paused) {
+      void advance();
+      return;
+    }
+    clearTimer();
+    slide.value = null;
+    generation++; // discards a medium that is still loading
+    // Ends sound, decoding and the network connection
+    if (!busy && current.value?.type === 'video') layer(front.value)?.stop();
+  },
 );
 
 onMounted(init);

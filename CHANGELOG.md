@@ -2,6 +2,12 @@
 
 Versionen nach [Semantic Versioning](https://semver.org/lang/de/): Die mittlere Stelle steigt bei neuen Funktionen, die letzte bei Fehlerkorrekturen. Die installierte Version steht in `/admin` unter System.
 
+## 1.3.0 – 23.12.2026
+
+- **Nachtruhe (optional):** Der Bilderrahmen pausiert zu einstellbaren Zeiten und zeigt einen schwarzen Bildschirm, auf Wunsch mit gedimmter Uhr. Standardmäßig aus, einschalten in `/admin` unter Nachtruhe.
+- **Automatische Tests:** GitHub Actions prüft Typen, Tests und Build bei jedem Push auf `main` und bei Pull Requests. Neu sind Tests für Bilderrahmen und Administration.
+- **Pakete aktualisiert:** Kleine Updates, unter anderem für Vue und Vite.
+
 ## 1.2.1 – 21.12.2026
 
 - **Update-Skript:** `deploy/update.sh` brach mit „tar: .: Datei hat sich beim Lesen geändert“ ab, weil die Sicherung im Ordner entstand, den sie gerade einpackt. Das Archiv entsteht jetzt außerhalb von `data/` und wird danach dorthin verschoben.

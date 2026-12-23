@@ -63,6 +63,7 @@ https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 - **Mehrere Alben gleichzeitig:** Alle Fotos laufen in einer gemeinsamen Diashow, doppelte Fotos erscheinen nur einmal, einzelne Alben lassen sich pausieren.
 - **Diashow nach Wunsch:** Anzeigedauer 5–600 s, Reihenfolge zufällig, wie im Album oder nach Datum, Übergänge (Überblenden, über Schwarz, Schieben, Zoom, zufällig, ohne) mit eigener Dauer, optional Ken-Burns-Effekt.
 - **Saubere Darstellung:** Hochkantfotos mit unscharfem Hintergrund, Fotos und Videos gemischt, Vorladen ohne schwarze Zwischenbilder, optional Uhrzeit, Datum und Albumname sowie ein dezenter Countdown bis zum nächsten Foto (Linie, Ring oder Sekunden).
+- **Nachtruhe (optional):** Zu festen Zeiten pausiert die Diashow und der Bildschirm wird schwarz, auf Wunsch mit gedimmter Uhr. Standardmäßig aus. Die Hintergrundbeleuchtung bleibt an, sie lässt sich nur am Gerät selbst abschalten.
 - **Administration im Browser:** Mit Passwortschutz und Live-Vorschau. Einstellungen greifen ohne Neustart.
 - **Debug-Infos auf dem Gerät:** Auf Wunsch zeigt der Bilderrahmen oben links, ob er nach einem Neustart an der alten Stelle weitergemacht hat, die aktuelle Position und wann sie zuletzt gespeichert wurde.
 - **Nur im lokalen Netz:** Das NAS wird ausschließlich über seine lokale IP angesprochen. Kein Cloud-Dienst, kein CDN, keine Datenbank, kein Docker.
@@ -267,6 +268,7 @@ sudo systemctl restart syno-photo-frame               # übernehmen
 - Ein spezieller User-Agent oder eingeschleustes JavaScript ist nicht nötig.
 - Der Player merkt sich per `localStorage`, wo er war, und macht beim nächsten Start dort weiter. Falls Fully den Speicher im Screensaver-WebView verwirft, beginnt er einfach neu. Kaputt geht dabei nichts.
 - Videos starten stumm automatisch. Mit Ton klappt Autoplay nur, wenn Fully es erlaubt (Einstellung „Autoplay Videos“). Sonst spielt der Player das Video stumm ab.
+- **Nachtruhe:** In `/admin` lässt sich eine Nachtruhe einschalten. Der Player zeigt dann Schwarz oder eine gedimmte Uhr, die Hintergrundbeleuchtung bleibt aber an. Soll der Bildschirm nachts ganz aus sein, muss das über Fully oder das Tablet selbst laufen.
 
 ---
 
@@ -275,7 +277,7 @@ sudo systemctl restart syno-photo-frame               # übernehmen
 | Was | Wo |
 |---|---|
 | Server, Admin-Passwort, Netze | Umgebungsvariablen, siehe [`.env.example`](.env.example) |
-| NAS-Adresse, Alben, Wiedergabe, Übergänge, Overlays | `/admin` → `data/settings.json` |
+| NAS-Adresse, Alben, Wiedergabe, Übergänge, Overlays, Nachtruhe | `/admin` → `data/settings.json` |
 | Freigabepasswörter, Session-Secret | `data/secrets.json` (chmod 600, nie über die API sichtbar) |
 | Fotoliste (Metadaten-Cache), optional Bild-Cache | `data/cache/` |
 
@@ -381,7 +383,7 @@ npm run dev               # Backend :3080 + Vite :5173 (mit API-Proxy)
 |---|---|
 | `npm run test:synology -- <link>` | Machbarkeitsprüfung gegen ein echtes Album (Phase 1) |
 | `npm run demo` | Demo ohne NAS und ohne echte Fotos unter `http://localhost:3090` (Passwort `demo`), z. B. für Screenshots. Hochkant, Querformat, Quadrat und Panorama wechseln sich ab, damit der unscharfe Rand gut zu sehen ist |
-| `npm test` | Unit- und Integrationstests (mit nachgebauter Synology-Freigabe) |
+| `npm test` | Unit-, Integrations- und Oberflächentests (mit nachgebauter Synology-Freigabe). Laufen auf GitHub bei jedem Push auf `main` und bei Pull Requests |
 | `npm run typecheck` | TypeScript für Server und Client |
 | `npm run build` | `dist/server` und `dist/client` |
 

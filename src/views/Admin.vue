@@ -243,6 +243,7 @@ const previewSettings = computed<PlayerSettings | null>(() => {
     display: { fit: d.display.fit, backgroundColor: d.display.backgroundColor },
     video: { ...d.video },
     overlay: { ...d.overlay },
+    night: { ...d.night },
     revision: 'preview',
   };
 });
@@ -635,6 +636,36 @@ function formatUptime(s: number) {
               die aktuelle Position und wann sie zuletzt gespeichert wurde. Der Bilderrahmen übernimmt die Einstellung
               spätestens nach einer Minute.
             </p>
+          </section>
+
+          <!-- Night -->
+          <section class="group" aria-labelledby="h-night">
+            <h2 id="h-night">Nachtruhe</h2>
+            <label class="check">
+              <input v-model="draft.night.enabled" type="checkbox" />
+              <span>Bilderrahmen nachts dunkel schalten</span>
+            </label>
+            <template v-if="draft.night.enabled">
+              <div class="times nested">
+                <label class="field">
+                  <span>Von</span>
+                  <input v-model="draft.night.start" type="time" required />
+                </label>
+                <label class="field">
+                  <span>Bis</span>
+                  <input v-model="draft.night.end" type="time" required />
+                </label>
+              </div>
+              <label class="check">
+                <input v-model="draft.night.clock" type="checkbox" />
+                <span>Nachts eine gedimmte Uhr anzeigen</span>
+              </label>
+              <p class="intro">
+                In dieser Zeit pausiert die Diashow, und der Bildschirm wird schwarz. Danach geht es mit dem nächsten Foto
+                weiter. Es gilt die Uhrzeit des Anzeigegeräts. Die Hintergrundbeleuchtung bleibt an, sie lässt sich nur am
+                Gerät selbst abschalten. Die Vorschau zeigt die Nachtruhe nicht.
+              </p>
+            </template>
           </section>
 
           <!-- Sync & cache -->

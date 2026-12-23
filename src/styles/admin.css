@@ -160,6 +160,7 @@ html.page-admin {
 .admin input[type='url'],
 .admin input[type='password'],
 .admin input[type='number'],
+.admin input[type='time'],
 .admin select {
   width: 100%;
   font: inherit;
@@ -177,6 +178,14 @@ html.page-admin {
   width: 5.5rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.admin input[type='time'] {
+  width: 8rem;
+}
+.admin .times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
 }
 .admin .inline {
   display: flex;

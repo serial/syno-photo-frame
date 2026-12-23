@@ -11,6 +11,7 @@ import type {
   SourceConfig,
 } from '../../shared/types.js';
 import { CONCRETE_EFFECTS, COUNTDOWN_STYLES, TRANSITION_EFFECTS } from '../../shared/types.js';
+import { TIME_PATTERN } from '../../shared/night.js';
 import { DEFAULT_SETTINGS, LIMITS } from '../config/defaults.js';
 import { parseShareUrl } from './synology-client.js';
 import { parseLocalAddress, toLocalShareUrl } from './network.js';
@@ -89,6 +90,16 @@ class Validator {
     }
     return v.trim();
   }
+
+  time(obj: Obj, key: string, fallback: string, name: string): string {
+    const v = obj[key];
+    if (v === undefined) return fallback;
+    if (typeof v !== 'string' || !TIME_PATTERN.test(v)) {
+      this.errors.push(`${name}.${key}: muss eine Uhrzeit im Format HH:MM sein`);
+      return fallback;
+    }
+    return v;
+  }
 }
 
 /** Validates and completes a (partial) settings object. Throws ValidationError. */
@@ -111,6 +122,7 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
   const display = v.section(root.display, 'display');
   const video = v.section(root.video, 'video');
   const overlay = v.section(root.overlay, 'overlay');
+  const night = v.section(root.night, 'night');
   const sync = v.section(root.sync, 'sync');
   const cache = v.section(root.cache, 'cache');
 
@@ -162,6 +174,16 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
       video.maxDurationSeconds === null
         ? null
         : v.int(video, 'maxDurationSeconds', 60, LIMITS.videoMaxDurationSeconds, 'video');
+  }
+
+  const nightSettings = {
+    enabled: v.bool(night, 'enabled', base.night.enabled, 'night'),
+    start: v.time(night, 'start', base.night.start, 'night'),
+    end: v.time(night, 'end', base.night.end, 'night'),
+    clock: v.bool(night, 'clock', base.night.clock, 'night'),
+  };
+  if (nightSettings.enabled && nightSettings.start === nightSettings.end) {
+    v.errors.push('night: Beginn und Ende müssen verschieden sein');
   }
 
   const bg = v.str(display, 'backgroundColor', base.display.backgroundColor, 'display', 7);
@@ -224,6 +246,7 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
       countdown: v.oneOf(overlay, 'countdown', base.overlay.countdown, COUNTDOWN_STYLES, 'overlay'),
       debug: v.bool(overlay, 'debug', base.overlay.debug, 'overlay'),
     },
+    night: nightSettings,
     sync: {
       intervalMinutes: v.int(sync, 'intervalMinutes', base.sync.intervalMinutes, LIMITS.syncIntervalMinutes, 'sync'),
     },
@@ -335,6 +358,7 @@ export class SettingsService extends EventEmitter {
       display: { fit: s.display.fit, backgroundColor: s.display.backgroundColor },
       video: s.video,
       overlay: s.overlay,
+      night: s.night,
       revision: this.revision,
     };
   }

@@ -44,6 +44,15 @@ describe('validateSettings', () => {
     expect(() => validateSettings({ overlay: { debug: 'ja' } })).toThrow(ValidationError);
   });
 
+  it('prüft die Nachtruhe, standardmäßig aus', () => {
+    expect(validateSettings({}).night).toEqual({ enabled: false, start: '22:00', end: '07:00', clock: false });
+    expect(validateSettings({ night: { enabled: true, start: '23:30' } }).night).toMatchObject({ enabled: true, start: '23:30' });
+    for (const start of ['', '24:00', '7:00', 7]) {
+      expect(() => validateSettings({ night: { start } })).toThrow(ValidationError);
+    }
+    expect(() => validateSettings({ night: { enabled: true, start: '07:00' } })).toThrow(/verschieden/);
+  });
+
   it('meldet alle Fehler auf einmal', () => {
     try {
       validateSettings({

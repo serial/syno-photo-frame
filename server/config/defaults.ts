@@ -48,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
     countdown: 'off',
     debug: false,
   },
+  night: { enabled: false, start: '22:00', end: '07:00', clock: false },
   sync: { intervalMinutes: 15 },
   cache: { metadataEnabled: true, mediaEnabled: false, maxSizeMb: 512 },
 };
