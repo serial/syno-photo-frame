@@ -2,7 +2,7 @@
 
 Versionen nach [Semantic Versioning](https://semver.org/lang/de/): Die mittlere Stelle steigt bei neuen Funktionen, die letzte bei Fehlerkorrekturen. Die installierte Version steht in `/admin` unter System.
 
-## Unveröffentlicht
+## 1.4.1 – 24.12.2026
 
 - **Sehr große Alben:** Ab etwa 125.000 Fotos brach das Einlesen mit „Maximum call stack size exceeded“ ab. Behoben.
 - **Fotoliste komprimiert:** Der Server schickt die Fotoliste mit gzip an den Bilderrahmen. Das hilft Tablets mit schwachem WLAN bei großen Alben.

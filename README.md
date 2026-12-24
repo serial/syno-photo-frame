@@ -78,7 +78,7 @@ https://github.com/user-attachments/assets/f3c4e990-350d-4162-8d88-2b28024f1940
 Die wichtigsten Änderungen je Version, zum Aufklappen. Alle Einzelheiten stehen in [`CHANGELOG.md`](CHANGELOG.md). Die installierte Version zeigt `/admin` unter System.
 
 <details open>
-<summary><strong>Unveröffentlicht</strong> – Große Alben</summary>
+<summary><strong>1.4.1</strong> – Große Alben (24.12.2026)</summary>
 
 - Mehr als etwa 125.000 Fotos lassen das Einlesen nicht mehr abbrechen
 - Die Fotoliste geht komprimiert an den Bilderrahmen, das hilft bei schwachem WLAN
